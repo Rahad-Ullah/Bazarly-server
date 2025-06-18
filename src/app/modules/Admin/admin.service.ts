@@ -52,6 +52,17 @@ const getAllAdminsFromDB = async (
     orderBy: {
       [sortBy]: sortOrder,
     },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          needPasswordChange: true,
+          status: true,
+        },
+      },
+    },
   });
 
   // count total
