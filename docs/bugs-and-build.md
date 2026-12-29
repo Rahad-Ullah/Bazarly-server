@@ -7,11 +7,9 @@
 - **JWT typing (1 error):** Fixed in [jwtHelpers.ts](../src/app/utils/jwtHelpers.ts#L1-L9) by typing `secret: Secret` and casting `expiresIn as SignOptions["expiresIn"]`.
 - Both `npx tsc --noEmit` and `npm run build` now pass with exit code `0`.
 
-## Remaining Dependency Vulnerabilities (`npm audit`)
-After running `npm audit fix`, vulnerabilities dropped from **23** to **4** (3 high, 1 critical):
-- `nodemailer` (`high`) — requires breaking upgrade to `11.4.1`.
-- `zod` (`high`) — requires breaking upgrade to `4.6.7`.
-- `tar` (`critical`) / `@mapbox/node-pre-gyp` (`high`) — transitive dependency of `bcrypt@5`.
+## Remaining Dependency Vulnerabilities (`npm audit`) — Resolved
+- Initial `npm audit fix` reduced vulnerabilities from **23** to **4** (3 high, 1 critical).
+- Upgrading `nodemailer` (`11.4.1`, removed `@types/nodemailer`), `zod` (`4.6.7`, migrated `AnyZodObject` → `ZodObject` and `required_error` → `error`), and `bcrypt` (`6.0.0`, which drops `@mapbox/node-pre-gyp` and `tar`) reduced `npm audit` to **0 vulnerabilities**.
 
 ## Logic & Runtime Bugs
 

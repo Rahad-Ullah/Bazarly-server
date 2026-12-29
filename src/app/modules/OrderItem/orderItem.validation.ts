@@ -6,8 +6,8 @@ export const orderItemSchema = z.object({
   productId: z
     .string()
     .min(36, { message: "productId must be at least 36 characters" }),
-  quantity: z.number({ required_error: "Quantity is required" }),
-  price: z.number({ required_error: "Price is required" }),
+  quantity: z.number({ error: "Quantity is required" }),
+  price: z.number({ error: "Price is required" }),
   discount: z.number().optional(),
 });
 

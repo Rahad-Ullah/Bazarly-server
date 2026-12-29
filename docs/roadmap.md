@@ -7,7 +7,7 @@ Prioritized action plan based on [security-audit.md](security-audit.md) and [bug
 ## P0 — Build & Critical Security
 - [x] Pin `@types/express` to v4 (`^4.17.25`) and fix `expiresIn` typing in `src/app/utils/jwtHelpers.ts` so `npx tsc --noEmit` and `npm run build` pass.
 - [x] Run non-breaking `npm audit fix` (reduced vulnerabilities from 23 to 4; remaining: `nodemailer`, `zod`, and transitive `tar`/`@mapbox/node-pre-gyp`).
-- [ ] Upgrade `nodemailer` and `zod` (breaking majors) in dedicated commits and verify email sending and validation schemas.
+- [x] Upgrade `nodemailer` (`11.4.1`), `zod` (`4.6.7`), and `bcrypt` (`6.0.0`) — `npm audit` now reports 0 vulnerabilities and build passes. (Smoke-test live SMTP email sending once env vars are configured.)
 - [ ] Bind password reset verification in `resetPassword` to `isValidToken.email === userData.email`.
 - [ ] Fix `refreshToken` to sign new access tokens with `jwt_secret` and `expires_in`.
 - [ ] Verify Aamarpay payment callbacks server-side before marking payments/orders complete.

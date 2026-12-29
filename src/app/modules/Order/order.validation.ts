@@ -7,7 +7,7 @@ const create = z.object({
     shopId: z
       .string()
       .min(36, { message: "Shop ID is must be at least 36 characters" }),
-    totalAmount: z.number({ required_error: "Total amount is required" }),
+    totalAmount: z.number({ error: "Total amount is required" }),
     paymentType: z.enum([PaymentType.COD, PaymentType.ONLINE]).optional(),
     products: z.array(orderItemSchema),
   }),

@@ -12,9 +12,9 @@ const create = z.object({
     description: z
       .string()
       .min(10, { message: "Description must be at least 10 characters" }),
-    price: z.number({ required_error: "Price is required" }),
-    stock: z.number({ required_error: "Stock is required" }),
-    discount: z.number({ required_error: "Discount is required" }),
+    price: z.number({ error: "Price is required" }),
+    stock: z.number({ error: "Stock is required" }),
+    discount: z.number({ error: "Discount is required" }),
     image: z.string().optional(),
   }),
 });
@@ -31,10 +31,10 @@ const duplicate = z.object({
     description: z
       .string()
       .min(10, { message: "Description must be at least 10 characters" }),
-    price: z.number({ required_error: "Price is required" }),
-    stock: z.number({ required_error: "Stock is required" }),
-    discount: z.number({ required_error: "Discount is required" }),
-    image: z.string({ required_error: "Image is required" }),
+    price: z.number({ error: "Price is required" }),
+    stock: z.number({ error: "Stock is required" }),
+    discount: z.number({ error: "Discount is required" }),
+    image: z.string({ error: "Image is required" }),
   }),
 });
 
