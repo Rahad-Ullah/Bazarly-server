@@ -34,5 +34,5 @@ Prioritized action plan based on [security-audit.md](security-audit.md) and [bug
 - [x] Expand unit test coverage to the remaining 11 modules (`Admin`, `Category`, `Customer`, `FollowedShop`, `Newsletter`, `OrderItem`, `RecentViewedProduct`, `Review`, `Shop`, `User`, `Vendor`) — **102 tests passing across 17 files** (78 unit + 24 mocked HTTP integration).
 - [x] Add ownership checks spotted while testing: `Shop` (`update`/`delete`), `Review` (`update`/`delete`), and `RecentViewedProduct` (`remove`).
 - [ ] Optionally add real PostgreSQL integration tests (separate test `DATABASE_URL`) for Prisma transactions and constraints.
-- [ ] Implement or remove unused schema models (`FlashSale`, `AdminActivity`).
+- [x] Implement `FlashSale` module (`/api/v1/flash-sales`) with unit and HTTP integration tests, and remove unused `AdminActivity` model from `prisma/schema.prisma`.
 - [ ] Align `ProductValidations.create` (remove required `shopId`) and add `ShopValidations.create`/`update` if you want Zod validation on product/shop multipart routes too.

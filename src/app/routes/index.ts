@@ -15,6 +15,7 @@ import { ReviewRoutes } from "../modules/Review/review.route";
 import { FollowedShopRoutes } from "../modules/FollowedShop/followedShop.route";
 import { RecentViewedRoutes } from "../modules/RecentViewedProduct/recentViewed.route";
 import { NewsletterRoutes } from "../modules/Newsletter/newsletter.route";
+import { FlashSaleRoutes } from "../modules/FlashSale/flashSale.route";
 
 const router = express.Router();
 
@@ -82,6 +83,10 @@ const moduleRoutes = [
   {
     path: "/newsletters",
     route: NewsletterRoutes,
+  },
+  {
+    path: "/flash-sales",
+    route: FlashSaleRoutes,
   },
 ];
 

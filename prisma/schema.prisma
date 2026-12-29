@@ -44,8 +44,7 @@ model Admin {
   updatedAt    DateTime @updatedAt
 
   // Relationships
-  user          User            @relation(fields: [email], references: [email])
-  adminActivity AdminActivity[]
+  user User @relation(fields: [email], references: [email])
 
   @@map("admins")
 }
@@ -276,19 +275,6 @@ model RecentViewedProduct {
   product Product @relation(fields: [productId], references: [id])
 
   @@map("recent_viewed_products")
-}
-
-model AdminActivity {
-  id        String   @id @default(uuid())
-  adminId   String
-  action    String
-  details   String
-  createdAt DateTime @default(now())
-
-  // Relationships
-  admin Admin @relation(fields: [adminId], references: [id])
-
-  @@map("admin_activities")
 }
 
 model Payment {
