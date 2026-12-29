@@ -28,6 +28,10 @@ Updated `refreshToken` in [auth.service.ts](../src/app/modules/Auth/auth.service
 - **Error leakage — Fixed:** [globalErrorHandler.ts](../src/app/middlewares/globalErrorHandler.ts) now formats `ZodError` cleanly (`400`) and omits raw error details/stacks outside `NODE_ENV=development`.
 - **Authorization header & status code — Fixed:** [auth.ts](../src/app/middlewares/auth.ts) now strips an optional `Bearer ` prefix (raw tokens still work) and returns `403` instead of `401` on role mismatch.
 - **Unvalidated multipart payloads — Improved:** Added shared [parseFormData.ts](../src/app/middlewares/parseFormData.ts) across `category`, `product`, `shop`, and `user` routes to safely handle missing/invalid JSON, and wired `CategoryValidations` on category routes. (Zod schemas for product/shop multipart create/update remain optional follow-up work.)
+- **Additional ownership checks to add (spotted during test coverage):**
+  - [shop.service.ts](../src/app/modules/Shop/shop.service.ts): `updateShopIntoDB` and `deleteShopFromDB` do not verify `shop.vendorId === authenticatedVendor.id`.
+  - [review.service.ts](../src/app/modules/Review/review.service.ts): `updateReviewIntoDB` and `deleteReviewIntoDB` do not verify customer ownership.
+  - [recentViewed.service.ts](../src/app/modules/RecentViewedProduct/recentViewed.service.ts): `removeRecentViewedProductFromDB` does not verify user ownership.
 
 ## Historical Note
 Recent git history includes commit `d6dd98a` (*security: remove injected malware*), which removed suspicious `.vscode/` tasks (`runOn: folderOpen`) and disguised JS payloads under `public/fonts/`.
