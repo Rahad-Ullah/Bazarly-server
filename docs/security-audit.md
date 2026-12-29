@@ -21,13 +21,13 @@ Updated [payment.service.ts](../src/app/modules/Payment/payment.service.ts) to:
 ### 4. Broken Refresh Token Signing — Fixed
 Updated `refreshToken` in [auth.service.ts](../src/app/modules/Auth/auth.service.ts#L98-L106) to sign new access tokens with `config.jwt.jwt_secret` and `config.jwt.expires_in`.
 
-## Medium / Hardening
+## Medium / Hardening — Mostly Resolved
 
-- **Insecure cookie settings & token logging:** `refreshToken` cookie is set with `secure: false` and no `sameSite` option, and is logged via `console.log(refreshToken)` in [auth.controller.ts](../src/app/modules/Auth/auth.controller.ts#L11-L26).
-- **Disabled TLS certificate verification:** [emailSender.ts](../src/app/utils/emailSender.ts#L13-L15) sets `tls: { rejectUnauthorized: false }`.
-- **Error leakage:** [globalErrorHandler.ts](../src/app/middlewares/globalErrorHandler.ts#L10-L14) returns the raw `err` object to clients.
-- **Authorization header & status code:** [auth.ts](../src/app/middlewares/auth.ts#L15-L30) reads `req.headers.authorization` directly (no `Bearer ` prefix stripping) and returns `401` for role mismatches instead of `403`.
-- **Unvalidated multipart payloads:** Routes in [product.route.ts](../src/app/modules/Product/product.route.ts), [shop.route.ts](../src/app/modules/Shop/shop.route.ts), and [user.route.ts](../src/app/modules/User/user.route.ts) parse `req.body.data` inline with `JSON.parse` without Zod validation or error handling.
+- **Insecure cookie settings & token logging — Fixed:** Removed `console.log(refreshToken)` and set `secure: config.env === "production"` in [auth.controller.ts](../src/app/modules/Auth/auth.controller.ts). Left `sameSite` unset per project preference (note: separate `.vercel.app` subdomains may require `sameSite: "none"` with `secure: true` if browsers treat them as cross-site).
+- **Disabled TLS certificate verification — Fixed:** Removed `tls: { rejectUnauthorized: false }` from [emailSender.ts](../src/app/utils/emailSender.ts).
+- **Error leakage — Fixed:** [globalErrorHandler.ts](../src/app/middlewares/globalErrorHandler.ts) now formats `ZodError` cleanly (`400`) and omits raw error details/stacks outside `NODE_ENV=development`.
+- **Authorization header & status code — Fixed:** [auth.ts](../src/app/middlewares/auth.ts) now strips an optional `Bearer ` prefix (raw tokens still work) and returns `403` instead of `401` on role mismatch.
+- **Unvalidated multipart payloads — Improved:** Added shared [parseFormData.ts](../src/app/middlewares/parseFormData.ts) across `category`, `product`, `shop`, and `user` routes to safely handle missing/invalid JSON, and wired `CategoryValidations` on category routes. (Zod schemas for product/shop multipart create/update remain optional follow-up work.)
 
 ## Historical Note
 Recent git history includes commit `d6dd98a` (*security: remove injected malware*), which removed suspicious `.vscode/` tasks (`runOn: folderOpen`) and disguised JS payloads under `public/fonts/`.

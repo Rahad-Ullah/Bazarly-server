@@ -22,13 +22,14 @@ Prioritized action plan based on [security-audit.md](security-audit.md) and [bug
 - [x] Fix followed-shop prioritization so it applies before pagination.
 
 ## P2 — Hardening, Hygiene & Testing
-- [ ] Remove `console.log(refreshToken)` and set `secure: true` / `sameSite` appropriately on the refresh token cookie.
-- [ ] Remove `tls: { rejectUnauthorized: false }` in `emailSender.ts`.
-- [ ] Stop returning raw `err` objects from `globalErrorHandler.ts` in production.
-- [ ] Support `Bearer ` prefix stripping and return `403` for role mismatches in `auth.ts`.
-- [ ] Return `404` instead of `400` for unknown routes in `app.ts`.
-- [ ] Add Zod validation and safe JSON parsing for multipart routes (`product`, `shop`, `user`).
-- [ ] Document required environment variables and setup steps in root `README.md`.
-- [ ] Remove leftover `uploads/3515146.png` if unused.
+- [x] Remove `console.log(refreshToken)` and set `secure: true` in production on the refresh token cookie (left `sameSite` unset per Vercel cross-origin setup without a custom domain).
+- [x] Remove `tls: { rejectUnauthorized: false }` in `emailSender.ts`.
+- [x] Stop returning raw `err` objects from `globalErrorHandler.ts` in production (formats `ZodError` cleanly with `400` and hides stacks outside development).
+- [x] Support `Bearer ` prefix stripping (while keeping raw tokens working) and return `403` for role mismatches in `auth.ts`.
+- [x] Return `404` instead of `400` for unknown routes in `app.ts`.
+- [x] Add shared safe JSON parsing middleware (`parseFormData.ts`) for multipart routes (`category`, `product`, `shop`, `user`) and wire `CategoryValidations` on category routes.
+- [x] Document required environment variables and setup steps in root `README.md`.
+- [x] Remove leftover `uploads/3515146.png`.
 - [ ] Add integration tests covering auth, orders, and payments.
 - [ ] Implement or remove unused schema models (`FlashSale`, `AdminActivity`).
+- [ ] Align `ProductValidations.create` (remove required `shopId`) and add `ShopValidations.create`/`update` if you want Zod validation on product/shop multipart routes too.

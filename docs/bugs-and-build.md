@@ -30,6 +30,6 @@ Updated `createOrderIntoDB` ([order.service.ts](../src/app/modules/Order/order.s
 Updated `getAllProductsFromDB` ([product.service.ts](../src/app/modules/Product/product.service.ts)) to partition counts and paginate across followed shops first and other shops second at the database level, preserving exact `meta.total` and ordering across pages.
 
 ### 5. Minor Server & Routing Issues
-- **Wrong 404 status code:** Unknown routes return HTTP `400` instead of `404` ([app.ts](../src/app.ts#L31-L39)).
+- **Wrong 404 status code — Fixed:** Unknown routes now return HTTP `404` instead of `400` ([app.ts](../src/app.ts#L31-L39)).
 - **Premature disconnect & serverless entry — Fixed:** Moved `prisma.$disconnect()` into `SIGINT`/`SIGTERM` handlers in [server.ts](../src/server.ts) and updated [vercel.json](../vercel.json) to target `dist/app.js` (exports the Express app cleanly without calling `app.listen` or seeding on every cold start).
 - **Hardcoded payment gateway URL — Fixed:** Added `AMAARPAY_BASE_URL` (defaulting to `https://sandbox.aamarpay.com`) in [config/index.ts](../src/config/index.ts) and used it in [payment.service.ts](../src/app/modules/Payment/payment.service.ts).

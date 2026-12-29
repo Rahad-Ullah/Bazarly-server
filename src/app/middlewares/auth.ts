@@ -12,7 +12,10 @@ const auth = (...roles: string[]) => {
     next: NextFunction
   ) => {
     try {
-      const token = req.headers.authorization;
+      const rawHeader = req.headers.authorization;
+      const token = rawHeader?.startsWith("Bearer ")
+        ? rawHeader.slice(7).trim()
+        : rawHeader;
 
       if (!token) {
         throw new ApiError(StatusCodes.UNAUTHORIZED, "You are not authorized");
@@ -26,7 +29,7 @@ const auth = (...roles: string[]) => {
       req.user = verifiedUser;
 
       if (roles.length && !roles.includes(verifiedUser.role)) {
-        throw new ApiError(StatusCodes.UNAUTHORIZED, "You are not authorized");
+        throw new ApiError(StatusCodes.FORBIDDEN, "You are not authorized");
       }
       next();
     } catch (error) {

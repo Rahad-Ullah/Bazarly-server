@@ -10,9 +10,6 @@ const emailSender = async (email: string, html: string) => {
       user: config.emailSender.email,
       pass: config.emailSender.app_pass,
     },
-    tls: {
-      rejectUnauthorized: false,
-    },
   });
 
   // send mail with defined transport object

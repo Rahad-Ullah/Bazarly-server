@@ -3,13 +3,14 @@ import catchAsync from "../../shared/catchAsync";
 import { sendResponse } from "../../shared/sendResponse";
 import { AuthServices } from "./auth.service";
 import { Request } from "express";
+import config from "../../../config";
 
 const login = catchAsync(async (req: Request & { user?: any }, res) => {
   const result = await AuthServices.loginIntoDB(req.body);
 
   const { refreshToken } = result;
   res.cookie("refreshToken", refreshToken, {
-    secure: false,
+    secure: config.env === "production",
     httpOnly: true,
   });
 
@@ -23,7 +24,6 @@ const login = catchAsync(async (req: Request & { user?: any }, res) => {
 
 const refreshToken = catchAsync(async (req, res) => {
   const { refreshToken } = req.cookies;
-  console.log(refreshToken);
 
   const result = await AuthServices.refreshToken(refreshToken);
 

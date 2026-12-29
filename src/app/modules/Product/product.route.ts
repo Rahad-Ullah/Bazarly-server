@@ -1,8 +1,9 @@
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
 import { ProductControllers } from "./product.controller";
 import auth from "../../middlewares/auth";
 import { UserRole } from "@prisma/client";
 import { fileUploader } from "../../utils/fileUploader";
+import parseFormData from "../../middlewares/parseFormData";
 import validateRequest from "../../middlewares/validateRequest";
 import { ProductValidations } from "./product.validation";
 
@@ -12,10 +13,8 @@ router.post(
   "/create",
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
-  (req: Request, res: Response, next: NextFunction) => {
-    req.body = JSON.parse(req.body.data);
-    return ProductControllers.createProduct(req, res, next);
-  }
+  parseFormData,
+  ProductControllers.createProduct
 );
 
 router.post(
@@ -29,10 +28,8 @@ router.patch(
   "/:id",
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
-  (req: Request, res: Response, next: NextFunction) => {
-    req.body = JSON.parse(req.body.data);
-    return ProductControllers.updateProduct(req, res, next);
-  }
+  parseFormData,
+  ProductControllers.updateProduct
 );
 
 router.get("/:id", ProductControllers.getSingleProduct);

@@ -1,10 +1,11 @@
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
 import { UserControllers } from "./user.controller";
 import validateRequest from "../../middlewares/validateRequest";
 import { UserValidations } from "./user.validation";
 import auth from "../../middlewares/auth";
 import { UserRole } from "@prisma/client";
 import { fileUploader } from "../../utils/fileUploader";
+import parseFormData from "../../middlewares/parseFormData";
 
 const router = express.Router();
 
@@ -54,10 +55,8 @@ router.patch(
     UserRole.CUSTOMER
   ),
   fileUploader.upload.single("file"),
-  (req: Request, res: Response, next: NextFunction) => {
-    req.body = JSON.parse(req.body.data);
-    return UserControllers.updateMyProfile(req, res, next);
-  }
+  parseFormData,
+  UserControllers.updateMyProfile
 );
 
 export const UserRoutes = router;

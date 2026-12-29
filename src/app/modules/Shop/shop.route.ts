@@ -1,8 +1,9 @@
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
 import { ShopControllers } from "./shop.controller";
 import auth from "../../middlewares/auth";
 import { UserRole } from "@prisma/client";
 import { fileUploader } from "../../utils/fileUploader";
+import parseFormData from "../../middlewares/parseFormData";
 import validateRequest from "../../middlewares/validateRequest";
 import { ShopValidations } from "./shop.validation";
 
@@ -35,10 +36,8 @@ router.post(
   "/create",
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
-  (req: Request, res: Response, next: NextFunction) => {
-    req.body = JSON.parse(req.body.data);
-    return ShopControllers.createShop(req, res, next);
-  }
+  parseFormData,
+  ShopControllers.createShop
 );
 
 // update shop
@@ -46,10 +45,8 @@ router.patch(
   "/:id",
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
-  (req: Request, res: Response, next: NextFunction) => {
-    req.body = JSON.parse(req.body.data);
-    return ShopControllers.updateShop(req, res, next);
-  }
+  parseFormData,
+  ShopControllers.updateShop
 );
 
 // change shop status

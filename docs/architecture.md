@@ -32,6 +32,5 @@ The Prisma schema ([schema.prisma](../prisma/schema.prisma)) defines **18 models
 > **Note:** `FlashSale` and `AdminActivity` exist in the schema but do not have dedicated route modules yet.
 
 ## Repository & Hygiene Status
-- **Tests & Docs:** Root [README.md](../README.md) is empty, and `npm test` is a placeholder exiting with code `1`.
+- **Tests & Docs:** Root [README.md](../README.md) now documents setup, scripts, and environment variables. `npm test` is still a placeholder exiting with code `1`.
 - **Git state:** `yarn.lock` is deleted in the working tree (and now ignored in `.gitignore`).
-- **Leftover files:** `uploads/3515146.png` remains in the repo from the old local disk-storage multer setup, and an empty `local/` folder exists locally.

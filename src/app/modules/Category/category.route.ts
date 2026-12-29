@@ -1,10 +1,11 @@
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
 import { UserRole } from "@prisma/client";
 import auth from "../../middlewares/auth";
 import { CategoryControllers } from "./category.controller";
 import validateRequest from "../../middlewares/validateRequest";
 import { CategoryValidations } from "./category.validation";
 import { fileUploader } from "../../utils/fileUploader";
+import parseFormData from "../../middlewares/parseFormData";
 
 const router = express.Router();
 
@@ -13,10 +14,9 @@ router.post(
   "/create",
   auth(UserRole.SUPER_ADMIN, UserRole.ADMIN),
   fileUploader.upload.single("file"),
-  (req: Request, res: Response, next: NextFunction) => {
-    req.body = JSON.parse(req.body.data);
-    return CategoryControllers.createCategory(req, res, next);
-  }
+  parseFormData,
+  validateRequest(CategoryValidations.create),
+  CategoryControllers.createCategory
 );
 
 router.get("/", CategoryControllers.getAllCategories);
@@ -27,10 +27,9 @@ router.patch(
   "/:id",
   auth(UserRole.SUPER_ADMIN, UserRole.ADMIN),
   fileUploader.upload.single("file"),
-  (req: Request, res: Response, next: NextFunction) => {
-    req.body = JSON.parse(req.body.data);
-    return CategoryControllers.updateCategory(req, res, next);
-  }
+  parseFormData,
+  validateRequest(CategoryValidations.update),
+  CategoryControllers.updateCategory
 );
 
 router.delete(

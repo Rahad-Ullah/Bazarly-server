@@ -58,23 +58,26 @@ Tracks backend changes from this review/fix pass that affect the frontend client
 - **`POST /api/v1/products/duplicate`** ([product.service.ts](../src/app/modules/Product/product.service.ts))
   - Always assigns the duplicated product to the authenticated vendor's active shop (`400` if no active shop is found); client-provided `shopId` is ignored.
 
-### 6. Validation Error Format (Zod v4 Upgrade)
-- Because `zod` was upgraded from v3 to v4, default validation error messages changed slightly (e.g., `"Invalid input: expected string, received undefined"` instead of `"Required"`).
-- **Frontend action:** If your UI checks specific Zod error strings or reads deep internal fields from `error`, verify how validation error toasts/inline messages display.
+### 6. Auth Header, Cookie, Error Format & 404s
+- **Authorization header** ([auth.ts](../src/app/middlewares/auth.ts)): now accepts both raw token and `Bearer <token>`, and returns **`403`** (instead of `401`) on role mismatch.
+- **`refreshToken` cookie** ([auth.controller.ts](../src/app/modules/Auth/auth.controller.ts)): `secure` is now `true` when `NODE_ENV=production` (`false` locally). `sameSite` was left unset as requested.
+  - **Note:** On separate `.vercel.app` subdomains without a custom domain, Chromium/Firefox default an omitted `SameSite` attribute to `Lax`, which can block cross-site cookies on XHR/fetch. If refresh fails in production on Vercel, switch to `sameSite: "none"` with `secure: true`.
+- **Global error responses** ([globalErrorHandler.ts](../src/app/middlewares/globalErrorHandler.ts)):
+  - Validation errors (`ZodError`) now return **`400`** with `{ success: false, message: "Validation error", error: [{ path, message }] }`.
+  - Non-validation errors omit `error` details/stacks outside `NODE_ENV=development`.
+  - **Frontend action:** Display `message` (and `error[].message` for validation errors) instead of relying on raw `error.stack` or internal Prisma/Node properties.
+- **Unknown API routes** ([app.ts](../src/app.ts)): now return **`404`** instead of `400`.
+- **Multipart uploads** ([parseFormData.ts](../src/app/middlewares/parseFormData.ts)): missing or invalid JSON in the `data` form-data field now returns **`400`** cleanly across `/categories`, `/products`, `/shops`, and `/users/update-profile`. `/categories/create` and `PATCH /categories/:id` now also validate against `CategoryValidations`.
 
 ---
 
 ## Unchanged (No Action Needed Right Now)
 - API prefix remains `/api/v1`.
 - Standard response wrapper remains `{ success, message, data, meta? }`.
-- `Authorization` header still expects the raw token (no `Bearer ` prefix change yet).
+- `Authorization` header still accepts the raw token (`Bearer <token>` is also now supported).
 - Refresh cookie name remains `refreshToken`.
 
 ---
 
 ## Upcoming Planned Changes (From Roadmap)
-These items have **not** been implemented yet, so no frontend update is needed until they land:
-- **Auth middleware hardening:** Switching to `Bearer <token>` parsing (if adopted) and returning `403` instead of `401` on role mismatch.
-- **Cookie flags:** Setting `secure: true` / `sameSite` on `refreshToken` (only in production so `http://localhost` keeps working).
-- **Error responses & 404s:** Unknown routes returning `404` instead of `400`, and `globalErrorHandler` stopping exposure of raw `err` objects/stacks—avoid depending on raw backend error properties in UI code.
-- **Multipart uploads:** Proper Zod validation and error handling for `req.body.data` JSON parsing on product, shop, and user upload routes.
+No breaking API contract changes remain in the roadmap—only internal/testing follow-ups (integration tests, unused schema models `FlashSale`/`AdminActivity`, and optional Zod schemas for product/shop multipart uploads).
