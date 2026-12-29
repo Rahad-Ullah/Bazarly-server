@@ -30,7 +30,7 @@ const successPayment = catchAsync(
     );
 
     if (result) {
-      res.redirect(
+      return res.redirect(
         `${config.site_url.client_url}/payment/success?payment_id=${req.query.payment_id}`
       );
     }
@@ -51,7 +51,7 @@ const failPayment = catchAsync(
     );
 
     if (result) {
-      res.redirect(
+      return res.redirect(
         `${config.site_url.client_url}/payment/failed?payment_id=${result.id}`
       );
     }
@@ -73,7 +73,7 @@ const cancelPayment = catchAsync(
     );
 
     if (result) {
-      res.redirect(
+      return res.redirect(
         `${config.site_url.client_url}/payment/canceled?payment_id=${result.id}`
       );
     }
@@ -89,7 +89,10 @@ const cancelPayment = catchAsync(
 
 const getSinglePayment = catchAsync(
   async (req: Request & { user?: TAuthUser }, res) => {
-    const result = await PaymentServices.getSinglePayment(req.params.id);
+    const result = await PaymentServices.getSinglePayment(
+      req.user as TAuthUser,
+      req.params.id
+    );
 
     sendResponse(res, {
       statusCode: StatusCodes.OK,

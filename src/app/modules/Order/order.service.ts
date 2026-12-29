@@ -5,6 +5,7 @@ import {
   OrderStatus,
   Prisma,
   ProductStatus,
+  UserRole,
 } from "@prisma/client";
 import { TAuthUser } from "../../interface/common";
 import prisma from "../../shared/prisma";
@@ -80,17 +81,31 @@ const createOrderIntoDB = async (
 
 // ********--- change order status ---********
 const changeOrderStatusIntoDB = async (
+  user: TAuthUser,
   id: string,
   payload: { status: OrderStatus }
 ) => {
-  // check if the order is valid
+  // check if the order is valid and belongs to the authenticated vendor's shop
   const orderData = await prisma.order.findUnique({
     where: {
       id,
     },
+    include: {
+      shop: {
+        include: {
+          vendor: true,
+        },
+      },
+    },
   });
   if (!orderData) {
-    throw new ApiError(StatusCodes.BAD_REQUEST, "Order does not exist");
+    throw new ApiError(StatusCodes.NOT_FOUND, "Order does not exist");
+  }
+  if (orderData.shop.vendor.email !== user?.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to update this order"
+    );
   }
 
   const result = await prisma.order.update({
@@ -105,17 +120,31 @@ const changeOrderStatusIntoDB = async (
 
 // ********--- change payment status ---********
 const changePaymentStatusIntoDB = async (
+  user: TAuthUser,
   id: string,
   payload: { paymentStatus: OrderPaymentStatus }
 ) => {
-  // check if the order is valid
+  // check if the order is valid and belongs to the authenticated vendor's shop
   const orderData = await prisma.order.findUnique({
     where: {
       id,
     },
+    include: {
+      shop: {
+        include: {
+          vendor: true,
+        },
+      },
+    },
   });
   if (!orderData) {
-    throw new ApiError(StatusCodes.BAD_REQUEST, "Order does not exist");
+    throw new ApiError(StatusCodes.NOT_FOUND, "Order does not exist");
+  }
+  if (orderData.shop.vendor.email !== user?.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to update this order"
+    );
   }
 
   const result = await prisma.order.update({
@@ -129,15 +158,39 @@ const changePaymentStatusIntoDB = async (
 };
 
 // ********--- get single order ---********
-const getSingleOrderFromDB = async (id: string) => {
+const getSingleOrderFromDB = async (user: TAuthUser, id: string) => {
   const result = await prisma.order.findUnique({
     where: {
       id,
     },
     include: {
       orderItem: true,
+      customer: true,
+      shop: {
+        include: {
+          vendor: true,
+        },
+      },
     },
   });
+
+  if (!result) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "Order does not exist");
+  }
+
+  const isAdmin =
+    user?.role === UserRole.ADMIN || user?.role === UserRole.SUPER_ADMIN;
+  const isOwnerCustomer =
+    user?.role === UserRole.CUSTOMER && result.customer.email === user?.email;
+  const isOwnerVendor =
+    user?.role === UserRole.VENDOR && result.shop.vendor.email === user?.email;
+
+  if (!isAdmin && !isOwnerCustomer && !isOwnerVendor) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to view this order"
+    );
+  }
 
   return result;
 };

@@ -29,7 +29,10 @@ const createProduct = catchAsync(
 // duplicate product
 const duplicateProduct = catchAsync(
   async (req: Request & { user?: TAuthUser }, res) => {
-    const result = await ProductServices.duplicateProductIntoDB(req.body);
+    const result = await ProductServices.duplicateProductIntoDB(
+      req.user as TAuthUser,
+      req.body
+    );
 
     sendResponse(res, {
       statusCode: StatusCodes.OK,
@@ -41,16 +44,21 @@ const duplicateProduct = catchAsync(
 );
 
 // update product
-const updateProduct = catchAsync(async (req, res) => {
-  const result = await ProductServices.updateProductIntoDB(req);
+const updateProduct = catchAsync(
+  async (req: Request & { user?: TAuthUser }, res) => {
+    const result = await ProductServices.updateProductIntoDB(
+      req.user as TAuthUser,
+      req
+    );
 
-  sendResponse(res, {
-    statusCode: StatusCodes.OK,
-    success: true,
-    message: "Product updated successfully",
-    data: result,
-  });
-});
+    sendResponse(res, {
+      statusCode: StatusCodes.OK,
+      success: true,
+      message: "Product updated successfully",
+      data: result,
+    });
+  }
+);
 
 // get single product
 const getSingleProduct = catchAsync(

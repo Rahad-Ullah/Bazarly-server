@@ -8,14 +8,14 @@ Prioritized action plan based on [security-audit.md](security-audit.md) and [bug
 - [x] Pin `@types/express` to v4 (`^4.17.25`) and fix `expiresIn` typing in `src/app/utils/jwtHelpers.ts` so `npx tsc --noEmit` and `npm run build` pass.
 - [x] Run non-breaking `npm audit fix` (reduced vulnerabilities from 23 to 4; remaining: `nodemailer`, `zod`, and transitive `tar`/`@mapbox/node-pre-gyp`).
 - [x] Upgrade `nodemailer` (`11.4.1`), `zod` (`4.6.7`), and `bcrypt` (`6.0.0`) — `npm audit` now reports 0 vulnerabilities and build passes. (Smoke-test live SMTP email sending once env vars are configured.)
-- [ ] Bind password reset verification in `resetPassword` to `isValidToken.email === userData.email`.
-- [ ] Fix `refreshToken` to sign new access tokens with `jwt_secret` and `expires_in`.
-- [ ] Verify Aamarpay payment callbacks server-side before marking payments/orders complete.
-- [ ] Add ownership checks for vendor product/order mutations and single-order reads.
+- [x] Bind password reset verification in `resetPassword` to `isValidToken.email === userData.email`.
+- [x] Fix `refreshToken` to sign new access tokens with `jwt_secret` and `expires_in`.
+- [x] Verify Aamarpay payment callbacks server-side before marking payments/orders complete.
+- [x] Add ownership checks for vendor product/order mutations, payment reads/creates, and single-order reads.
 
 ## P1 — Core Logic & Reliability
-- [ ] Add `return` after `res.redirect(...)` in `payment.controller.ts` to prevent `ERR_HTTP_HEADERS_SENT`.
-- [ ] Make the Aamarpay gateway URL environment-configurable instead of hardcoded sandbox.
+- [x] Add `return` after `res.redirect(...)` in `payment.controller.ts` to prevent `ERR_HTTP_HEADERS_SENT`.
+- [x] Make the Aamarpay gateway URL environment-configurable (`AMAARPAY_BASE_URL`) instead of hardcoded sandbox.
 - [ ] Compute order totals, item prices, and discounts from DB product records, verify product shop ownership, and decrement stock inside the Prisma transaction.
 - [ ] Fix coupon validation (`startTime`, `isDeleted`, `totalUsageLimit`), inverted error message, and use atomic `{ increment: 1 }` for `usedCount`.
 - [ ] Move `prisma.$disconnect()` out of server startup and adjust Vercel serverless entrypoint handling.

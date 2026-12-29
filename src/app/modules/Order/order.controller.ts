@@ -31,6 +31,7 @@ const createOrder = catchAsync(
 const changeOrderStatus = catchAsync(
   async (req: Request & { user?: TAuthUser }, res) => {
     const result = await OrderServices.changeOrderStatusIntoDB(
+      req.user as TAuthUser,
       req.params.id,
       req.body
     );
@@ -45,31 +46,39 @@ const changeOrderStatus = catchAsync(
 );
 
 // change payment status
-const changePaymentStatus = catchAsync(async (req, res) => {
-  const result = await OrderServices.changePaymentStatusIntoDB(
-    req.params.id,
-    req.body
-  );
+const changePaymentStatus = catchAsync(
+  async (req: Request & { user?: TAuthUser }, res) => {
+    const result = await OrderServices.changePaymentStatusIntoDB(
+      req.user as TAuthUser,
+      req.params.id,
+      req.body
+    );
 
-  sendResponse(res, {
-    statusCode: StatusCodes.OK,
-    success: true,
-    message: "Payment status changed successfully",
-    data: result,
-  });
-});
+    sendResponse(res, {
+      statusCode: StatusCodes.OK,
+      success: true,
+      message: "Payment status changed successfully",
+      data: result,
+    });
+  }
+);
 
 // get single order
-const getSingleOrder = catchAsync(async (req, res) => {
-  const result = await OrderServices.getSingleOrderFromDB(req.params.id);
+const getSingleOrder = catchAsync(
+  async (req: Request & { user?: TAuthUser }, res) => {
+    const result = await OrderServices.getSingleOrderFromDB(
+      req.user as TAuthUser,
+      req.params.id
+    );
 
-  sendResponse(res, {
-    statusCode: StatusCodes.OK,
-    success: true,
-    message: "Order retrieved successfully",
-    data: result,
-  });
-});
+    sendResponse(res, {
+      statusCode: StatusCodes.OK,
+      success: true,
+      message: "Order retrieved successfully",
+      data: result,
+    });
+  }
+);
 
 // get orders by product id
 const getProductOrder = catchAsync(async (req: Request & {user?: TAuthUser}, res) => {

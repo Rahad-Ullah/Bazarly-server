@@ -13,8 +13,8 @@
 
 ## Logic & Runtime Bugs
 
-### 1. Double Response in Payment Callbacks
-`successPayment`, `failPayment`, and `cancelPayment` in [payment.controller.ts](../src/app/modules/Payment/payment.controller.ts#L25-L88) call `res.redirect(...)` without `return` and then call `sendResponse(...)`, triggering `ERR_HTTP_HEADERS_SENT`.
+### 1. Double Response in Payment Callbacks — Fixed
+Added `return` before `res.redirect(...)` in `successPayment`, `failPayment`, and `cancelPayment` in [payment.controller.ts](../src/app/modules/Payment/payment.controller.ts#L25-L88) to prevent `ERR_HTTP_HEADERS_SENT`.
 
 ### 2. Client-Trusted Order Totals & Missing Stock Updates
 `createOrderIntoDB` ([order.service.ts](../src/app/modules/Order/order.service.ts#L19-L78)):
@@ -32,4 +32,4 @@
 ### 5. Minor Server & Routing Issues
 - **Wrong 404 status code:** Unknown routes return HTTP `400` instead of `404` ([app.ts](../src/app.ts#L31-L39)).
 - **Premature disconnect & serverless entry:** [server.ts](../src/server.ts#L28-L30) calls `prisma.$disconnect()` in the `finally` block right after seeding while the server is running. [vercel.json](../vercel.json) also targets `dist/server.js`, which calls `app.listen(...)` unconditionally instead of exporting the Express app.
-- **Hardcoded payment gateway URL:** Aamarpay endpoint is hardcoded to the sandbox URL (`https://sandbox.aamarpay.com/jsonpost.php`) in [payment.service.ts](../src/app/modules/Payment/payment.service.ts#L59-L62).
+- **Hardcoded payment gateway URL — Fixed:** Added `AMAARPAY_BASE_URL` (defaulting to `https://sandbox.aamarpay.com`) in [config/index.ts](../src/config/index.ts) and used it in [payment.service.ts](../src/app/modules/Payment/payment.service.ts).

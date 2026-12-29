@@ -2,20 +2,24 @@
 
 > **Reviewed:** 2026-12-28
 
-## Critical / High
+## Critical / High — Resolved
 
-### 1. Password Reset Token Not Bound to User
-In [auth.service.ts](../src/app/modules/Auth/auth.service.ts#L194-L227), `resetPassword` verifies the reset JWT signature, but never verifies that `isValidToken.email === userData.email`. Any valid reset token can reset another user's password by passing that user's `id`.
+### 1. Password Reset Token Not Bound to User — Fixed
+Updated `resetPassword` in [auth.service.ts](../src/app/modules/Auth/auth.service.ts#L194-L234) to catch invalid/expired JWTs with `403` and verify `isValidToken.email === userData.email`.
 
-### 2. Unverified Payment Callbacks
-`POST /api/v1/payments/success`, `/fail`, and `/cancel` in [payment.route.ts](../src/app/modules/Payment/payment.route.ts#L20-L22) are unauthenticated and update payment/order status solely from query parameters (`payment_id`, `order_id`) without verifying the transaction with Aamarpay.
+### 2. Unverified Payment Callbacks — Fixed
+Updated [payment.service.ts](../src/app/modules/Payment/payment.service.ts) to:
+- Verify the authenticated customer owns the order before creating a payment, and only persist server-derived `amount` and `transactionId`.
+- Verify `successPaymentIntoDB` directly against Aamarpay's transaction check endpoint (`/api/v1/trxcheck/request.php`), checking `pay_status === "Successful"` and amount match before marking payment `COMPLETED` / order `PAID`.
+- Reject `/fail` and `/cancel` callbacks for mismatched `orderId` or already `COMPLETED` payments.
+- Restrict `getSinglePayment` to the owning customer.
 
-### 3. Missing Ownership Checks
-- **Orders:** `changeOrderStatusIntoDB` and `changePaymentStatusIntoDB` ([order.service.ts](../src/app/modules/Order/order.service.ts#L81-L127)) allow any vendor to modify orders belonging to other shops. `getSingleOrderFromDB` ([order.service.ts](../src/app/modules/Order/order.service.ts#L130-L140)) does not restrict access to the owning customer or vendor.
-- **Products:** `updateProductIntoDB` ([product.service.ts](../src/app/modules/Product/product.service.ts#L71-L104)) does not verify that the authenticated vendor owns the target product's shop.
+### 3. Missing Ownership Checks — Fixed
+- **Orders:** `changeOrderStatusIntoDB` and `changePaymentStatusIntoDB` ([order.service.ts](../src/app/modules/Order/order.service.ts)) now verify the authenticated vendor owns the order's shop. `getSingleOrderFromDB` restricts access to the owning customer, owning vendor, or `ADMIN`/`SUPER_ADMIN`.
+- **Products:** `updateProductIntoDB` and `duplicateProductIntoDB` ([product.service.ts](../src/app/modules/Product/product.service.ts)) now verify shop ownership and strip immutable fields (`id`, `shopId`, `createdAt`, `updatedAt`, `isDeleted`).
 
-### 4. Broken Refresh Token Signing
-In [auth.service.ts](../src/app/modules/Auth/auth.service.ts#L98-L106), `refreshToken` signs the new `accessToken` with `config.jwt.refresh_secret` and `refresh_expires_in` instead of `config.jwt.jwt_secret` and `expires_in`. As a result, refreshed tokens fail verification in [auth.ts](../src/app/middlewares/auth.ts#L21-L24).
+### 4. Broken Refresh Token Signing — Fixed
+Updated `refreshToken` in [auth.service.ts](../src/app/modules/Auth/auth.service.ts#L98-L106) to sign new access tokens with `config.jwt.jwt_secret` and `config.jwt.expires_in`.
 
 ## Medium / Hardening
 

@@ -34,6 +34,7 @@ export default {
     api_secret: process.env.CLOUDINARY_API_SECRET,
   },
   amaarpay: {
+    base_url: process.env.AMAARPAY_BASE_URL || "https://sandbox.aamarpay.com",
     store_id: process.env.AMAARPAY_STORE_ID,
     sign_key: process.env.AMAARPAY_SIGN_KEY,
   },

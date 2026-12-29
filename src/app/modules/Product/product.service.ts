@@ -56,35 +56,70 @@ const createProductIntoDB = async (user: TAuthUser, req: Request) => {
 };
 
 // **********--- duplicate product ---*********
-const duplicateProductIntoDB = async (payload: Product) => {
-  const { id, ...productWithoutId } = payload;
+const duplicateProductIntoDB = async (user: TAuthUser, payload: Product) => {
+  const shopData = await prisma.shop.findFirst({
+    where: {
+      vendor: {
+        email: user?.email,
+      },
+      isDeleted: false,
+      status: "ACTIVE",
+    },
+  });
+  if (!shopData) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, "Shop not found");
+  }
 
-  // create product
+  const { id, shopId, createdAt, updatedAt, isDeleted, ...productData } =
+    payload;
+
+  // create product scoped to the authenticated vendor's shop
   const result = await prisma.product.create({
-    data: productWithoutId,
+    data: {
+      ...productData,
+      shopId: shopData.id,
+    },
   });
 
   return result;
 };
 
 // **********--- update product ---*********
-const updateProductIntoDB = async (req: Request) => {
-  // check if the product is exists
+const updateProductIntoDB = async (user: TAuthUser, req: Request) => {
+  // check if the product exists and belongs to the authenticated vendor's shop
   const productData = await prisma.product.findUnique({
     where: {
       id: req.params.id,
     },
-  });
-  if (!productData) {
-    throw new ApiError(StatusCodes.BAD_REQUEST, "Product does not exists");
-  }
-
-  // check if the categoryId is valid
-  await prisma.category.findUnique({
-    where: {
-      id: req.body.categoryId,
+    include: {
+      shop: {
+        include: {
+          vendor: true,
+        },
+      },
     },
   });
+  if (!productData) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "Product does not exist");
+  }
+  if (productData.shop.vendor.email !== user?.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to update this product"
+    );
+  }
+
+  // check if the categoryId is valid when provided
+  if (req.body.categoryId) {
+    const category = await prisma.category.findUnique({
+      where: {
+        id: req.body.categoryId,
+      },
+    });
+    if (!category) {
+      throw new ApiError(StatusCodes.BAD_REQUEST, "Category does not exist");
+    }
+  }
 
   // upload photo to cloudinary
   const file = req.file as IUploadedFile;
@@ -93,12 +128,16 @@ const updateProductIntoDB = async (req: Request) => {
     req.body.image = uploadedFile?.secure_url;
   }
 
-  // create product
+  // strip immutable/ownership fields before updating
+  const { id, shopId, createdAt, updatedAt, isDeleted, ...updateData } =
+    req.body;
+
+  // update product
   const result = await prisma.product.update({
     where: {
       id: productData.id,
     },
-    data: req.body,
+    data: updateData,
   });
 
   return result;

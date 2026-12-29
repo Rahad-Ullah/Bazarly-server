@@ -8,3 +8,4 @@ Central index for the **Bazarly Server** review documentation.
 - **[Security Audit](security-audit.md)** — Auth vulnerabilities, payment callback gaps, ownership checks, hardening issues, and past security cleanup notes.
 - **[Build & Runtime Bugs](bugs-and-build.md)** — TypeScript compilation errors, logic bugs, and server/routing issues.
 - **[Roadmap](roadmap.md)** — Prioritized checklist of recommended fixes and improvements.
+- **[Frontend Changes](frontend-changes.md)** — Client-side impact of completed backend fixes and upcoming changes to watch for.

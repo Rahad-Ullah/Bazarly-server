@@ -101,8 +101,8 @@ const refreshToken = async (token: string) => {
       role: userData.role,
       status: userData.status,
     },
-    config.jwt.refresh_secret as string,
-    config.jwt.refresh_expires_in as string
+    config.jwt.jwt_secret as string,
+    config.jwt.expires_in as string
   );
   return {
     accessToken,
@@ -206,12 +206,17 @@ const resetPassword = async (
     throw new ApiError(StatusCodes.NOT_FOUND, "User does not exist");
   }
 
-  // verify token
-  const isValidToken = jwtHelpers.verifyToken(
-    token,
-    config.jwt.reset_pass_secret as Secret
-  );
-  if (!isValidToken) {
+  // verify token and bind it to the target user
+  let isValidToken: JwtPayload;
+  try {
+    isValidToken = jwtHelpers.verifyToken(
+      token,
+      config.jwt.reset_pass_secret as Secret
+    );
+  } catch {
+    throw new ApiError(StatusCodes.FORBIDDEN, "Forbidden!");
+  }
+  if (!isValidToken || isValidToken.email !== userData.email) {
     throw new ApiError(StatusCodes.FORBIDDEN, "Forbidden!");
   }
 
