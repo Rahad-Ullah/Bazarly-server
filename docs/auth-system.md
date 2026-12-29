@@ -30,6 +30,7 @@ Overview of how **Bazarly Server** handles authentication, authorization, and kn
 - `GET /api/v1/auth/verify-email?token=...` — Validates verification token (`purpose`, `id`, `email`) and sets `isEmailVerified: true` (idempotent if already verified).
 - `POST /api/v1/auth/resend-verification` — Sends a fresh verification email for an unverified `ACTIVE` account.
 - `POST /api/v1/auth/login` — Checks `status: ACTIVE`, verifies password with `bcrypt.compare`, enforces `isEmailVerified: true` (`403` otherwise), and issues access + refresh tokens.
+- `POST /api/v1/auth/logout` — Clears the `refreshToken` `httpOnly` cookie.
 - `POST /api/v1/auth/refresh-token` — Verifies refresh cookie, re-checks user is `ACTIVE` in DB, returns a fresh access token signed with `JWT_SECRET`.
 - `POST /api/v1/auth/change-password` — Requires valid access token and old password check.
 - `POST /api/v1/auth/forgot-password` — Generates short-lived reset token and emails reset link.
@@ -46,9 +47,9 @@ Overview of how **Bazarly Server** handles authentication, authorization, and kn
 ---
 
 ## Known Limitations & Future Hardening
-- [ ] **No logout endpoint:** Add `POST /api/v1/auth/logout` to clear the `refreshToken` cookie.
+- [x] **Logout endpoint:** Added `POST /api/v1/auth/logout` to clear the `refreshToken` cookie using matching cookie options.
 - [ ] **Stateless tokens (no revocation):** Blocking/deleting a user stops `/refresh-token`, but an already-issued `accessToken` remains valid until `EXPIRES_IN` expires (no DB/Redis check or blacklist in `auth.ts`).
 - [ ] **`refreshToken` returned in JSON body:** Stop returning `refreshToken` in the JSON login body once the frontend relies exclusively on the `httpOnly` cookie (reduces XSS exposure).
-- [ ] **No rate limiting:** Add rate limiting (e.g., `express-rate-limit`) on `/login`, `/sign-up`, `/forgot-password`, `/reset-password`, and `/resend-verification`.
+- [x] **Rate limiting:** Added `express-rate-limit` in [rateLimiter.ts](../src/app/middlewares/rateLimiter.ts) with `trust proxy: 1` in [app.ts](../src/app.ts): `20 req / 15 min` per IP on `/login` and `/sign-up`, and `5 req / 15 min` per IP on `/forgot-password`, `/reset-password`, and `/resend-verification` (returns `429`). *(Note: In-memory store is per serverless instance on Vercel; switch to Redis/Upstash for globally shared limits at scale.)*
 - [x] **Email verification on signup:** Implemented via signed verification link (`isEmailVerified` flag, `GET /auth/verify-email`, `POST /auth/resend-verification`, enforced on login).
 - [ ] **Cross-origin Vercel cookie caveat:** `sameSite` is currently unset (`Lax` default in browsers), which can block cookies across separate `.vercel.app` subdomains unless set to `sameSite: "none"` with `secure: true`.

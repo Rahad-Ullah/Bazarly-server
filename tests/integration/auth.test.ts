@@ -370,4 +370,19 @@ describe("Auth, Middleware & Routing", () => {
       .send({ email: "user@example.com" });
     expect(dupRes.status).toBe(400);
   });
+
+  it("clears refreshToken cookie on logout", async () => {
+    const res = await request(app).post("/api/v1/auth/logout");
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe("Logout successful");
+    const cookies = res.headers["set-cookie"] as unknown as string[];
+    expect(
+      cookies.some(
+        (c) =>
+          c.startsWith("refreshToken=;") &&
+          c.toLowerCase().includes("httponly")
+      )
+    ).toBe(true);
+  });
 });

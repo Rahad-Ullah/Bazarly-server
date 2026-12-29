@@ -5,20 +5,33 @@ import { AuthServices } from "./auth.service";
 import { Request } from "express";
 import config from "../../../config";
 
+const getRefreshCookieOptions = () => ({
+  secure: config.env === "production",
+  httpOnly: true,
+});
+
 const login = catchAsync(async (req: Request & { user?: any }, res) => {
   const result = await AuthServices.loginIntoDB(req.body);
 
   const { refreshToken } = result;
-  res.cookie("refreshToken", refreshToken, {
-    secure: config.env === "production",
-    httpOnly: true,
-  });
+  res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
     message: "Login successful",
     data: result,
+  });
+});
+
+const logout = catchAsync(async (_req, res) => {
+  res.clearCookie("refreshToken", getRefreshCookieOptions());
+
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Logout successful",
+    data: null,
   });
 });
 
@@ -104,6 +117,7 @@ const resendVerification = catchAsync(async (req, res) => {
 
 export const AuthControllers = {
   login,
+  logout,
   refreshToken,
   changePassword,
   forgotPassword,

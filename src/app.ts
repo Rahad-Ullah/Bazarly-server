@@ -6,6 +6,9 @@ import globalErrorHandler from "./app/middlewares/globalErrorHandler";
 
 const app: Application = express();
 
+// Trust the first reverse proxy (e.g., Vercel) so rate limiting uses the real client IP
+app.set("trust proxy", 1);
+
 app.use(
   cors({
     origin: ["http://localhost:5173", "https://bazarly-client.vercel.app"],

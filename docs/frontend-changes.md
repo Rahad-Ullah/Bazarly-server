@@ -18,6 +18,12 @@ Tracks backend changes from this review/fix pass that affect the frontend client
 - **JWT payloads no longer contain `status`** ([auth.service.ts](../src/app/modules/Auth/auth.service.ts)):
   - Access, refresh, and reset tokens now carry `{ id, email, role }` only (no mutable `status` claim).
   - **Frontend action:** If you decode the JWT client-side, read `user.status` from the login response (`data.user.status`) or `GET /api/v1/users/get-profile` instead of the token payload.
+- **Rate limiting on auth routes (NEW)** ([rateLimiter.ts](../src/app/middlewares/rateLimiter.ts)):
+  - `/login` and `/sign-up`: max `20` requests per `15 min` per IP.
+  - `/forgot-password`, `/reset-password`, and `/resend-verification`: max `5` requests per `15 min` per IP.
+  - Exceeding the limit returns **`429 Too Many Requests`** (`{ success: false, message }`).
+  - **Frontend action:** Display the error message cleanly on `429` responses (e.g., disable resend button temporarily).
+- **`POST /api/v1/auth/logout` (NEW)** ([auth.route.ts](../src/app/modules/Auth/auth.route.ts)): clears the `refreshToken` cookie (`{ success: true, message: "Logout successful", data: null }`). Call with `credentials: "include"` when logging out, then clear your client-side `accessToken`.
 - **`POST /api/v1/auth/refresh-token`** ([auth.service.ts](../src/app/modules/Auth/auth.service.ts))
   - Refreshed `accessToken` is now signed with `jwt_secret` and `expires_in` (previously it mistakenly used `refresh_secret` and `refresh_expires_in`).
   - **Frontend action:** No request/response shape change. Confirm your auth interceptor properly handles `accessToken` expiring after `EXPIRES_IN` and refreshes seamlessly.
