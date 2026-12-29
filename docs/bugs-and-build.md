@@ -16,20 +16,20 @@
 ### 1. Double Response in Payment Callbacks — Fixed
 Added `return` before `res.redirect(...)` in `successPayment`, `failPayment`, and `cancelPayment` in [payment.controller.ts](../src/app/modules/Payment/payment.controller.ts#L25-L88) to prevent `ERR_HTTP_HEADERS_SENT`.
 
-### 2. Client-Trusted Order Totals & Missing Stock Updates
-`createOrderIntoDB` ([order.service.ts](../src/app/modules/Order/order.service.ts#L19-L78)):
-- Trusts client-supplied `totalAmount`, item `price`, and `discount` instead of computing them from database product records.
-- Does not verify that ordered products belong to `orderData.shopId`.
-- Does not decrement product stock.
+### 2. Client-Trusted Order Totals & Missing Stock Updates — Fixed
+Updated `createOrderIntoDB` ([order.service.ts](../src/app/modules/Order/order.service.ts)) to:
+- Compute `totalAmount`, item `price`, and `discount` (percentage off, clamped `0–100`) server-side from database product records, ignoring client-supplied values and restricting order creation fields.
+- Validate non-empty items, positive integer quantities (aggregating duplicate `productId`s), active shop/product status, and that every product belongs to `orderData.shopId`.
+- Atomically decrement product stock inside `prisma.$transaction` using conditional `updateMany` (`stock: { gte: quantity }`).
 
-### 3. Coupon Edge Cases
-- **Inverted error message:** `createCouponIntoDB` and `updateCouponIntoDB` ([coupon.service.ts](../src/app/modules/Coupon/coupon.service.ts#L29-L34)) throw `"Start time and end time must be before now"` when rejecting past dates.
-- **Incomplete checks & race condition:** `applyCouponIntoDB` ([coupon.service.ts](../src/app/modules/Coupon/coupon.service.ts#L197-L260)) does not check `startTime`, `isDeleted`, or `totalUsageLimit`, and increments `usedCount` non-atomically (`couponData.usedCount + 1`) instead of using `{ increment: 1 }`.
+### 3. Coupon Edge Cases — Fixed
+- Fixed inverted error messages and date validation in `createCouponIntoDB` and `updateCouponIntoDB` ([coupon.service.ts](../src/app/modules/Coupon/coupon.service.ts)) by merging existing + incoming dates and checking `endTime <= today` / `startTime >= endTime`.
+- Updated `applyCouponIntoDB` to check `isDeleted: false`, `startTime <= now <= endTime`, per-customer `usageLimit`, and global `totalUsageLimit`, using atomic `{ increment: 1 }` inside `prisma.$transaction`.
 
-### 4. Post-Pagination Sorting for Followed Shops
-`getAllProductsFromDB` ([product.service.ts](../src/app/modules/Product/product.service.ts#L244-L265)) prioritizes followed shops in JavaScript *after* `skip`/`take` pagination, so prioritization only affects the current page.
+### 4. Post-Pagination Sorting for Followed Shops — Fixed
+Updated `getAllProductsFromDB` ([product.service.ts](../src/app/modules/Product/product.service.ts)) to partition counts and paginate across followed shops first and other shops second at the database level, preserving exact `meta.total` and ordering across pages.
 
 ### 5. Minor Server & Routing Issues
 - **Wrong 404 status code:** Unknown routes return HTTP `400` instead of `404` ([app.ts](../src/app.ts#L31-L39)).
-- **Premature disconnect & serverless entry:** [server.ts](../src/server.ts#L28-L30) calls `prisma.$disconnect()` in the `finally` block right after seeding while the server is running. [vercel.json](../vercel.json) also targets `dist/server.js`, which calls `app.listen(...)` unconditionally instead of exporting the Express app.
+- **Premature disconnect & serverless entry — Fixed:** Moved `prisma.$disconnect()` into `SIGINT`/`SIGTERM` handlers in [server.ts](../src/server.ts) and updated [vercel.json](../vercel.json) to target `dist/app.js` (exports the Express app cleanly without calling `app.listen` or seeding on every cold start).
 - **Hardcoded payment gateway URL — Fixed:** Added `AMAARPAY_BASE_URL` (defaulting to `https://sandbox.aamarpay.com`) in [config/index.ts](../src/config/index.ts) and used it in [payment.service.ts](../src/app/modules/Payment/payment.service.ts).

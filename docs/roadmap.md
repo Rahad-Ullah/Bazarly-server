@@ -16,10 +16,10 @@ Prioritized action plan based on [security-audit.md](security-audit.md) and [bug
 ## P1 — Core Logic & Reliability
 - [x] Add `return` after `res.redirect(...)` in `payment.controller.ts` to prevent `ERR_HTTP_HEADERS_SENT`.
 - [x] Make the Aamarpay gateway URL environment-configurable (`AMAARPAY_BASE_URL`) instead of hardcoded sandbox.
-- [ ] Compute order totals, item prices, and discounts from DB product records, verify product shop ownership, and decrement stock inside the Prisma transaction.
-- [ ] Fix coupon validation (`startTime`, `isDeleted`, `totalUsageLimit`), inverted error message, and use atomic `{ increment: 1 }` for `usedCount`.
-- [ ] Move `prisma.$disconnect()` out of server startup and adjust Vercel serverless entrypoint handling.
-- [ ] Fix followed-shop prioritization so it applies before pagination.
+- [x] Compute order totals, item prices, and discounts from DB product records, verify product shop ownership, and decrement stock inside the Prisma transaction.
+- [x] Fix coupon validation (`startTime`, `isDeleted`, `totalUsageLimit`), inverted error message, and use atomic `{ increment: 1 }` for `usedCount`.
+- [x] Move `prisma.$disconnect()` out of server startup and adjust Vercel serverless entrypoint handling (`dist/app.js`).
+- [x] Fix followed-shop prioritization so it applies before pagination.
 
 ## P2 — Hardening, Hygiene & Testing
 - [ ] Remove `console.log(refreshToken)` and set `secure: true` / `sameSite` appropriately on the refresh token cookie.

@@ -32,20 +32,33 @@ Tracks backend changes from this review/fix pass that affect the frontend client
   - Now returns **`404`** if the payment does not exist and **`403`** if it belongs to another customer.
 
 ### 3. Orders
+- **`POST /api/v1/orders/create`** ([order.service.ts](../src/app/modules/Order/order.service.ts))
+  - `totalAmount`, item `price`, and item `discount` are now computed server-side from database product records (`Product.discount` is treated as percentage off, clamped `0–100`). `totalAmount` is now optional in the request body.
+  - Rejects empty `products`, non-positive/non-integer quantities, products not belonging to `shopId`, or insufficient stock with **`400`**.
+  - **Frontend action:** Display the server-returned `data.totalAmount` (and handle `400` out-of-stock / unavailable product messages cleanly).
 - **`GET /api/v1/orders/get-single-order/:id`** ([order.service.ts](../src/app/modules/Order/order.service.ts))
   - Now returns **`404`** if the order does not exist and **`403`** unless the caller is the owning customer, owning vendor, or `ADMIN`/`SUPER_ADMIN`.
   - Response now also includes `customer` and `shop` (with `vendor`) relations alongside `orderItem` (we can trim these later with `select` if you don't need them).
 - **`PATCH /api/v1/orders/change-status/:id` & `/change-payment-status/:id`** ([order.service.ts](../src/app/modules/Order/order.service.ts))
   - Now return **`404`** (previously `400`) when the order is missing and **`403`** if the vendor does not own the order's shop.
 
-### 4. Products
+### 4. Coupons
+- **`POST /api/v1/coupons/create` & `PATCH /api/v1/coupons/:id`** ([coupon.service.ts](../src/app/modules/Coupon/coupon.service.ts))
+  - Date validation error message fixed from `"Start time and end time must be before now"` to `"Coupon end time must be in the future"`.
+  - Updates can now omit unchanged `startTime`/`endTime` fields.
+- **`POST /api/v1/coupons/apply`** ([coupon.service.ts](../src/app/modules/Coupon/coupon.service.ts))
+  - Now checks `isDeleted: false`, `startTime <= now <= endTime`, per-customer `usageLimit`, and global `totalUsageLimit` (returning **`400`** `"Coupon usage limit has been reached"` when exhausted).
+
+### 5. Products
+- **`GET /api/v1/products`** ([product.service.ts](../src/app/modules/Product/product.service.ts))
+  - Followed-shop prioritization now runs before pagination, so page 1+ ordering may differ slightly from before (now consistently showing followed-shop products first across all pages).
 - **`PATCH /api/v1/products/:id`** ([product.service.ts](../src/app/modules/Product/product.service.ts))
   - Returns **`404`** (previously `400`) if the product is missing, **`403`** if the vendor does not own it, and **`400`** if a provided `categoryId` does not exist.
   - Immutable fields (`id`, `shopId`, `createdAt`, `updatedAt`, `isDeleted`) in the request body are ignored.
 - **`POST /api/v1/products/duplicate`** ([product.service.ts](../src/app/modules/Product/product.service.ts))
   - Always assigns the duplicated product to the authenticated vendor's active shop (`400` if no active shop is found); client-provided `shopId` is ignored.
 
-### 5. Validation Error Format (Zod v4 Upgrade)
+### 6. Validation Error Format (Zod v4 Upgrade)
 - Because `zod` was upgraded from v3 to v4, default validation error messages changed slightly (e.g., `"Invalid input: expected string, received undefined"` instead of `"Required"`).
 - **Frontend action:** If your UI checks specific Zod error strings or reads deep internal fields from `error`, verify how validation error toasts/inline messages display.
 
@@ -61,8 +74,6 @@ Tracks backend changes from this review/fix pass that affect the frontend client
 
 ## Upcoming Planned Changes (From Roadmap)
 These items have **not** been implemented yet, so no frontend update is needed until they land:
-- **Order creation:** Server will compute `totalAmount`, item `price`, and `discount` from database product records and decrement stock—UI should display server-returned totals rather than assuming client calculations.
-- **Coupons:** Stricter validation (`startTime`, `isDeleted`, `totalUsageLimit`) and corrected date-range error message wording.
 - **Auth middleware hardening:** Switching to `Bearer <token>` parsing (if adopted) and returning `403` instead of `401` on role mismatch.
 - **Cookie flags:** Setting `secure: true` / `sameSite` on `refreshToken` (only in production so `http://localhost` keeps working).
 - **Error responses & 404s:** Unknown routes returning `404` instead of `400`, and `globalErrorHandler` stopping exposure of raw `err` objects/stacks—avoid depending on raw backend error properties in UI code.

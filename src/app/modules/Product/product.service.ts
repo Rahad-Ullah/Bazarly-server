@@ -284,34 +284,69 @@ const getAllProductsFromDB = async (
       .then((shops) => shops.map((shop) => shop.shopId));
   }
 
-  // execute query
-  const result = await prisma.product.findMany({
-    where: { AND: conditions } as Prisma.ProductWhereInput,
-    skip,
-    take: limit,
-    orderBy: {
-      [sortBy]: sortOrder,
-    },
-    include: {
-      category: true,
-      _count: true,
-    },
-  });
+  const baseWhere: Prisma.ProductWhereInput = { AND: conditions };
 
-  // Prioritize followed shops in JavaScript
-  const prioritizedProducts = result.sort((a, b) => {
-    const aIsFollowed = followedShopIds.includes(a.shopId);
-    const bIsFollowed = followedShopIds.includes(b.shopId);
+  // execute query with followed-shop prioritization applied BEFORE pagination
+  let data;
+  let total: number;
 
-    if (aIsFollowed && !bIsFollowed) return -1; // a comes first
-    if (!aIsFollowed && bIsFollowed) return 1; // b comes first
-    return 0; // no change
-  });
+  if (followedShopIds.length > 0) {
+    const followedWhere: Prisma.ProductWhereInput = {
+      AND: [...conditions, { shopId: { in: followedShopIds } }],
+    };
+    const otherWhere: Prisma.ProductWhereInput = {
+      AND: [...conditions, { shopId: { notIn: followedShopIds } }],
+    };
 
-  // count total
-  const total = await prisma.product.count({
-    where: { AND: conditions } as Prisma.ProductWhereInput,
-  });
+    const [followedTotal, otherTotal] = await Promise.all([
+      prisma.product.count({ where: followedWhere }),
+      prisma.product.count({ where: otherWhere }),
+    ]);
+    total = followedTotal + otherTotal;
+
+    if (skip < followedTotal) {
+      const followedProducts = await prisma.product.findMany({
+        where: followedWhere,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: { category: true, _count: true },
+      });
+
+      const remaining = limit - followedProducts.length;
+      if (remaining > 0) {
+        const otherProducts = await prisma.product.findMany({
+          where: otherWhere,
+          skip: 0,
+          take: remaining,
+          orderBy: { [sortBy]: sortOrder },
+          include: { category: true, _count: true },
+        });
+        data = [...followedProducts, ...otherProducts];
+      } else {
+        data = followedProducts;
+      }
+    } else {
+      data = await prisma.product.findMany({
+        where: otherWhere,
+        skip: skip - followedTotal,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: { category: true, _count: true },
+      });
+    }
+  } else {
+    [data, total] = await Promise.all([
+      prisma.product.findMany({
+        where: baseWhere,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: { category: true, _count: true },
+      }),
+      prisma.product.count({ where: baseWhere }),
+    ]);
+  }
 
   return {
     meta: {
@@ -319,7 +354,7 @@ const getAllProductsFromDB = async (
       limit,
       total,
     },
-    data: prioritizedProducts,
+    data,
   };
 };
 

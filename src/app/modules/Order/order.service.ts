@@ -22,6 +22,13 @@ const createOrderIntoDB = async (
   orderData: Order,
   products: OrderItem[]
 ) => {
+  if (!products || products.length === 0) {
+    throw new ApiError(
+      StatusCodes.BAD_REQUEST,
+      "Order must contain at least one product"
+    );
+  }
+
   // check if user is valid
   const customerData = await prisma.customer.findFirstOrThrow({
     where: {
@@ -31,46 +38,121 @@ const createOrderIntoDB = async (
     },
   });
 
-  // check if shop is valid
-  const shopData = await prisma.shop.findUnique({
+  // check if shop is valid and active
+  const shopData = await prisma.shop.findFirst({
     where: {
       id: orderData.shopId,
+      isDeleted: false,
+      status: "ACTIVE",
     },
   });
   if (!shopData) {
     throw new ApiError(StatusCodes.FORBIDDEN, "Shop does not exist");
   }
 
-  // set shopId to order data
-  orderData.customerId = customerData.id;
-
-  // check if the product id is valid
+  // validate quantities and aggregate duplicate productIds
+  const quantityByProductId = new Map<string, number>();
   for (const item of products) {
-    const productData = await prisma.product.findUnique({
-      where: {
-        id: item?.productId,
-      },
-    });
-    if (!productData) {
-      throw new ApiError(StatusCodes.BAD_REQUEST, "Product is not found");
+    if (!Number.isInteger(item?.quantity) || item.quantity <= 0) {
+      throw new ApiError(
+        StatusCodes.BAD_REQUEST,
+        "Product quantity must be a positive integer"
+      );
     }
+    quantityByProductId.set(
+      item.productId,
+      (quantityByProductId.get(item.productId) ?? 0) + item.quantity
+    );
   }
 
+  const productIds = Array.from(quantityByProductId.keys());
+
   const result = await prisma.$transaction(async (tx) => {
-    // create order
-    const orderCreatedData = await tx.order.create({
-      data: orderData,
+    const dbProducts = await tx.product.findMany({
+      where: {
+        id: { in: productIds },
+        isDeleted: false,
+        status: ProductStatus.ACTIVE,
+      },
     });
 
-    // format order items with order ID
-    const itemsWithOrderId = products.map((item) => ({
-      ...item,
-      orderId: orderCreatedData.id,
-    }));
+    if (dbProducts.length !== productIds.length) {
+      throw new ApiError(
+        StatusCodes.BAD_REQUEST,
+        "One or more products were not found or are unavailable"
+      );
+    }
 
-    // create in the order item table
+    let computedTotal = 0;
+    const orderItemsData: {
+      productId: string;
+      quantity: number;
+      price: number;
+      discount: number;
+    }[] = [];
+
+    for (const product of dbProducts) {
+      if (product.shopId !== shopData.id) {
+        throw new ApiError(
+          StatusCodes.BAD_REQUEST,
+          `Product ${product.name} does not belong to this shop`
+        );
+      }
+
+      const quantity = quantityByProductId.get(product.id)!;
+
+      // atomically decrement stock only if sufficient quantity remains
+      const decremented = await tx.product.updateMany({
+        where: {
+          id: product.id,
+          shopId: shopData.id,
+          isDeleted: false,
+          status: ProductStatus.ACTIVE,
+          stock: { gte: quantity },
+        },
+        data: {
+          stock: { decrement: quantity },
+        },
+      });
+
+      if (decremented.count === 0) {
+        throw new ApiError(
+          StatusCodes.BAD_REQUEST,
+          `Insufficient stock for product ${product.name}`
+        );
+      }
+
+      // Product.discount is a percentage off (0-100)
+      const discountPercent = Math.min(Math.max(product.discount || 0, 0), 100);
+      const discountedUnitPrice = product.price * (1 - discountPercent / 100);
+      computedTotal += discountedUnitPrice * quantity;
+
+      orderItemsData.push({
+        productId: product.id,
+        quantity,
+        price: product.price,
+        discount: discountPercent,
+      });
+    }
+
+    const totalAmount = Math.round(computedTotal * 100) / 100;
+
+    // create order using only server-derived totals and safe fields
+    const orderCreatedData = await tx.order.create({
+      data: {
+        customerId: customerData.id,
+        shopId: shopData.id,
+        paymentType: orderData.paymentType,
+        totalAmount,
+      },
+    });
+
+    // create order items linked to the order
     await tx.orderItem.createMany({
-      data: itemsWithOrderId,
+      data: orderItemsData.map((item) => ({
+        ...item,
+        orderId: orderCreatedData.id,
+      })),
     });
 
     return orderCreatedData;

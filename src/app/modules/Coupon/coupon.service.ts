@@ -25,14 +25,18 @@ const createCouponIntoDB = async (payload: Coupon) => {
   const startTime = new Date(payload.startTime);
   const endTime = new Date(payload.endTime);
 
-  // check if the startTime and endTime are before today
-  if (startTime < today && endTime <= today) {
+  if (Number.isNaN(startTime.getTime()) || Number.isNaN(endTime.getTime())) {
     throw new ApiError(
       StatusCodes.BAD_REQUEST,
-      "Start time and end time must be before now"
+      "Start time and end time must be valid dates"
     );
   }
-  // check if the startTime before the endTime
+  if (endTime <= today) {
+    throw new ApiError(
+      StatusCodes.BAD_REQUEST,
+      "Coupon end time must be in the future"
+    );
+  }
   if (startTime >= endTime) {
     throw new ApiError(
       StatusCodes.BAD_REQUEST,
@@ -59,19 +63,23 @@ const updateCouponIntoDB = async (id: string, payload: Partial<Coupon>) => {
     throw new ApiError(StatusCodes.BAD_REQUEST, "Coupon does not exists");
   }
 
-  // check the startTime and endTime
+  // check the startTime and endTime using merged existing + incoming values
   const today = new Date();
-  const startTime = new Date(payload.startTime as Date);
-  const endTime = new Date(payload.endTime as Date);
+  const startTime = new Date(payload.startTime ?? couponData.startTime);
+  const endTime = new Date(payload.endTime ?? couponData.endTime);
 
-  // check if the startTime and endTime are before today
-  if (startTime < today && endTime <= today) {
+  if (Number.isNaN(startTime.getTime()) || Number.isNaN(endTime.getTime())) {
     throw new ApiError(
       StatusCodes.BAD_REQUEST,
-      "Start time and end time must be before now"
+      "Start time and end time must be valid dates"
     );
   }
-  // check if the startTime before the endTime
+  if (payload.endTime !== undefined && endTime <= today) {
+    throw new ApiError(
+      StatusCodes.BAD_REQUEST,
+      "Coupon end time must be in the future"
+    );
+  }
   if (startTime >= endTime) {
     throw new ApiError(
       StatusCodes.BAD_REQUEST,
@@ -206,12 +214,17 @@ const applyCouponIntoDB = async (
     },
   });
 
-  // check if the coupon is exists
-  const couponData = await prisma.coupon.findUnique({
+  // check if the coupon exists, is not deleted, and is currently active
+  const now = new Date();
+  const couponData = await prisma.coupon.findFirst({
     where: {
       code: payload.code,
+      isDeleted: false,
+      startTime: {
+        lte: now,
+      },
       endTime: {
-        gte: new Date(),
+        gte: now,
       },
     },
   });
@@ -219,24 +232,57 @@ const applyCouponIntoDB = async (
     throw new ApiError(StatusCodes.BAD_REQUEST, "Invalid Coupon Code");
   }
 
-  // check if user already used the coupon
-  const usedCouponCount = await prisma.customerCoupon.count({
-    where: {
-      couponId: couponData.id,
-      customer: {
-        email: user?.email,
-      },
-    },
-  });
-  if (usedCouponCount >= couponData.usageLimit) {
-    throw new ApiError(
-      StatusCodes.BAD_REQUEST,
-      `You cannot use the coupon more than ${couponData.usageLimit} times`
-    );
-  }
-
   const result = await prisma.$transaction(async (tx) => {
-    // create in the customer coupon table
+    // check per-customer usage limit inside the transaction
+    const usedCouponCount = await tx.customerCoupon.count({
+      where: {
+        couponId: couponData.id,
+        customerId: userData.id,
+      },
+    });
+    if (usedCouponCount >= couponData.usageLimit) {
+      throw new ApiError(
+        StatusCodes.BAD_REQUEST,
+        `You cannot use the coupon more than ${couponData.usageLimit} times`
+      );
+    }
+
+    // atomically increment usedCount (and enforce totalUsageLimit when set)
+    if (couponData.totalUsageLimit !== null) {
+      const updated = await tx.coupon.updateMany({
+        where: {
+          id: couponData.id,
+          isDeleted: false,
+          usedCount: {
+            lt: couponData.totalUsageLimit,
+          },
+        },
+        data: {
+          usedCount: {
+            increment: 1,
+          },
+        },
+      });
+      if (updated.count === 0) {
+        throw new ApiError(
+          StatusCodes.BAD_REQUEST,
+          "Coupon usage limit has been reached"
+        );
+      }
+    } else {
+      await tx.coupon.update({
+        where: {
+          id: couponData.id,
+        },
+        data: {
+          usedCount: {
+            increment: 1,
+          },
+        },
+      });
+    }
+
+    // record customer coupon usage
     await tx.customerCoupon.create({
       data: {
         customerId: userData.id,
@@ -244,17 +290,11 @@ const applyCouponIntoDB = async (
       },
     });
 
-    // update the coupon used count
-    const updatedCoupon = await tx.coupon.update({
+    return tx.coupon.findUnique({
       where: {
         id: couponData.id,
       },
-      data: {
-        usedCount: couponData.usedCount + 1,
-      },
     });
-
-    return updatedCoupon;
   });
 
   return result;

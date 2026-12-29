@@ -25,9 +25,15 @@ async function main() {
     console.log("Seeded Super Admin");
   } catch (error) {
     console.error("Error seeding Super Admin:", error);
-  } finally {
-    await prisma.$disconnect();
   }
+
+  const shutdown = async () => {
+    await prisma.$disconnect();
+    server.close(() => process.exit(0));
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }
 
 main();
