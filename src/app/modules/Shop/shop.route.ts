@@ -37,6 +37,7 @@ router.post(
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
   parseFormData,
+  validateRequest(ShopValidations.create),
   ShopControllers.createShop
 );
 
@@ -46,6 +47,7 @@ router.patch(
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
   parseFormData,
+  validateRequest(ShopValidations.update),
   ShopControllers.updateShop
 );
 

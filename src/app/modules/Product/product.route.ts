@@ -14,6 +14,7 @@ router.post(
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
   parseFormData,
+  validateRequest(ProductValidations.create),
   ProductControllers.createProduct
 );
 
@@ -29,6 +30,7 @@ router.patch(
   auth(UserRole.VENDOR),
   fileUploader.upload.single("file"),
   parseFormData,
+  validateRequest(ProductValidations.update),
   ProductControllers.updateProduct
 );
 

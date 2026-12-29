@@ -67,7 +67,7 @@ Tracks backend changes from this review/fix pass that affect the frontend client
   - Non-validation errors omit `error` details/stacks outside `NODE_ENV=development`.
   - **Frontend action:** Display `message` (and `error[].message` for validation errors) instead of relying on raw `error.stack` or internal Prisma/Node properties.
 - **Unknown API routes** ([app.ts](../src/app.ts)): now return **`404`** instead of `400`.
-- **Multipart uploads** ([parseFormData.ts](../src/app/middlewares/parseFormData.ts)): missing or invalid JSON in the `data` form-data field now returns **`400`** cleanly across `/categories`, `/products`, `/shops`, and `/users/update-profile`. `/categories/create` and `PATCH /categories/:id` now also validate against `CategoryValidations`.
+- **Multipart uploads** ([parseFormData.ts](../src/app/middlewares/parseFormData.ts)): missing or invalid JSON in the `data` form-data field now returns **`400`** cleanly across `/categories`, `/products`, `/shops`, and `/users/update-profile`. Zod validation is now active on `/categories/create`, `PATCH /categories/:id`, `/products/create`, `PATCH /products/:id` (`shopId` optional on create/duplicate), `/shops/create`, and `PATCH /shops/:id`.
 - **New FlashSale API (`/api/v1/flash-sales`)**:
   - Public: `GET /api/v1/flash-sales` (supports `searchTerm`, `productId`, `activeOnly=true`, pagination) and `GET /api/v1/flash-sales/:id`.
   - Authenticated (`ADMIN`, `SUPER_ADMIN`, owning `VENDOR`): `POST /api/v1/flash-sales/create`, `PATCH /api/v1/flash-sales/:id`, `DELETE /api/v1/flash-sales/:id` (soft delete). Rejects overlapping flash sales on the same product (`409`) and enforces `0 < discountPercent <= 100`.
