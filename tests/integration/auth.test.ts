@@ -64,7 +64,10 @@ describe("Auth, Middleware & Routing", () => {
       res.body.data.accessToken,
       process.env.JWT_SECRET as string
     ) as jwt.JwtPayload;
+    expect(decoded.id).toBe(USER_ID);
     expect(decoded.email).toBe("user@example.com");
+    expect(decoded.role).toBe("CUSTOMER");
+    expect(decoded.status).toBeUndefined();
 
     const cookies = res.headers["set-cookie"] as unknown as string[];
     expect(cookies.some((c) => c.startsWith("refreshToken="))).toBe(true);
@@ -96,7 +99,10 @@ describe("Auth, Middleware & Routing", () => {
       newAccessToken,
       process.env.JWT_SECRET as string
     ) as jwt.JwtPayload;
+    expect(decoded.id).toBe(USER_ID);
     expect(decoded.email).toBe("user@example.com");
+    expect(decoded.role).toBe("CUSTOMER");
+    expect(decoded.status).toBeUndefined();
     expect(() =>
       jwt.verify(newAccessToken, process.env.REFRESH_SECRET as string)
     ).toThrow();

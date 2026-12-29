@@ -53,9 +53,9 @@ const loginIntoDB = async (payload: ILogin) => {
   // generate access token
   const accessToken = jwtHelpers.generateToken(
     {
+      id: userData.id,
       email: userData.email,
       role: userData.role,
-      status: userData.status,
     },
     config.jwt.jwt_secret as string,
     config.jwt.expires_in as string
@@ -64,6 +64,7 @@ const loginIntoDB = async (payload: ILogin) => {
   // generate refresh token
   const refreshToken = jwtHelpers.generateToken(
     {
+      id: userData.id,
       email: userData.email,
       role: userData.role,
     },
@@ -108,9 +109,9 @@ const refreshToken = async (token: string) => {
 
   const accessToken = jwtHelpers.generateToken(
     {
+      id: userData.id,
       email: userData.email,
       role: userData.role,
-      status: userData.status,
     },
     config.jwt.jwt_secret as string,
     config.jwt.expires_in as string
@@ -141,13 +142,6 @@ const changePassword = async (user: JwtPayload, payload: IChangePassword) => {
   );
   if (!isCorrectPassword) {
     throw new ApiError(StatusCodes.BAD_REQUEST, "Password incorrect");
-  }
-
-  if (!userData.isEmailVerified) {
-    throw new ApiError(
-      StatusCodes.FORBIDDEN,
-      "Please verify your email address before logging in"
-    );
   }
 
   // hash the new password
@@ -184,7 +178,7 @@ const forgotPassword = async (payload: { email: string }) => {
 
   // generate reset token for sending by email
   const resetPassToken = jwtHelpers.generateToken(
-    { email: userData.email, role: userData.role, status: userData.status },
+    { id: userData.id, email: userData.email, role: userData.role },
     config.jwt.reset_pass_secret as string,
     config.jwt.reset_pass_expires_in as string
   );

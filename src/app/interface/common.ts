@@ -1,7 +1,7 @@
-import { UserRole, UserStatus } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 
 export type TAuthUser = {
+  id?: string;
   email: string;
   role: UserRole;
-  status: UserStatus;
 } | null;

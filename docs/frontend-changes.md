@@ -15,6 +15,9 @@ Tracks backend changes from this review/fix pass that affect the frontend client
   - Added `GET /api/v1/auth/verify-email?token=<jwt>` (idempotent) and `POST /api/v1/auth/resend-verification` (`{ email }`).
   - **Frontend action:** Add a `/verify-email` page that calls `GET /api/v1/auth/verify-email?token=...`, show a "check your email" message after signup, and add a "Resend verification email" action for `403` unverified login responses.
   - **Env / DB note:** Add `VERIFY_EMAIL_SECRET` (and optional `VERIFY_EMAIL_EXPIRES_IN=24h`) to `.env` / Vercel, run the Prisma migration, and backfill existing users if they should stay verified (`UPDATE users SET "isEmailVerified" = true;`).
+- **JWT payloads no longer contain `status`** ([auth.service.ts](../src/app/modules/Auth/auth.service.ts)):
+  - Access, refresh, and reset tokens now carry `{ id, email, role }` only (no mutable `status` claim).
+  - **Frontend action:** If you decode the JWT client-side, read `user.status` from the login response (`data.user.status`) or `GET /api/v1/users/get-profile` instead of the token payload.
 - **`POST /api/v1/auth/refresh-token`** ([auth.service.ts](../src/app/modules/Auth/auth.service.ts))
   - Refreshed `accessToken` is now signed with `jwt_secret` and `expires_in` (previously it mistakenly used `refresh_secret` and `refresh_expires_in`).
   - **Frontend action:** No request/response shape change. Confirm your auth interceptor properly handles `accessToken` expiring after `EXPIRES_IN` and refreshes seamlessly.

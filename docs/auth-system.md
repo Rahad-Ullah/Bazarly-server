@@ -11,7 +11,7 @@ Overview of how **Bazarly Server** handles authentication, authorization, and kn
 - **`jsonwebtoken` (`^9.0.2`):** Symmetric **HS256** token signing and verification via [jwtHelpers.ts](../src/app/utils/jwtHelpers.ts).
 - **`cookie-parser`:** Reads the `refreshToken` cookie.
 - **`nodemailer` (`^11.4.1`):** Sends transactional emails (password reset & email verification) via Gmail SMTP ([emailSender.ts](../src/app/utils/emailSender.ts)).
-- **Prisma (PostgreSQL):** Stores credentials and state in `User` (`email`, `password`, `role`, `status`, `isEmailVerified`, `needPasswordChange`), linked by `email` to role profile tables (`Admin`, `Vendor`, `Customer`).
+- **Prisma (PostgreSQL):** Stores credentials and state in `User` (`email`, `password`, `role`, `status`, `isEmailVerified`, `needPasswordChange`), linked by `email` to role profile tables (`Admin`, `Vendor`, `Customer`). Mutable state like `status` stays in the DB and is **not** embedded in JWTs.
 
 ---
 
@@ -20,9 +20,9 @@ Overview of how **Bazarly Server** handles authentication, authorization, and kn
 ### Token Architecture (Separate Secrets & Expiries)
 | Token | Secret / Expiry Env | Payload | Delivery | Purpose |
 |---|---|---|---|---|
-| **Access token** | `JWT_SECRET` / `EXPIRES_IN` | `{ email, role, status }` | JSON body (`data.accessToken`) | Sent on protected API calls via `Authorization` header |
-| **Refresh token** | `REFRESH_SECRET` / `REFRESH_EXPIRES_IN` | `{ email, role }` | `httpOnly` cookie (`refreshToken`, `secure: true` in prod) **and** JSON body | Mints a new access token via `POST /auth/refresh-token` |
-| **Reset token** | `RESET_PASS_SECRET` / `RESET_PASS_EXPIRES_IN` | `{ email, role, status }` | Emailed link query param (`?id=...&token=...`) | Resets password via `POST /auth/reset-password` (bound to matching `email`) |
+| **Access token** | `JWT_SECRET` / `EXPIRES_IN` | `{ id, email, role }` | JSON body (`data.accessToken`) | Sent on protected API calls via `Authorization` header |
+| **Refresh token** | `REFRESH_SECRET` / `REFRESH_EXPIRES_IN` | `{ id, email, role }` | `httpOnly` cookie (`refreshToken`, `secure: true` in prod) **and** JSON body | Mints a new access token via `POST /auth/refresh-token` |
+| **Reset token** | `RESET_PASS_SECRET` / `RESET_PASS_EXPIRES_IN` | `{ id, email, role }` | Emailed link query param (`?id=...&token=...`) | Resets password via `POST /auth/reset-password` (bound to matching `email`) |
 | **Email verification token** | `VERIFY_EMAIL_SECRET` / `VERIFY_EMAIL_EXPIRES_IN` (default `24h`) | `{ id, email, purpose: "EMAIL_VERIFICATION" }` | Emailed link query param (`?token=...`) | Verifies account via `GET /auth/verify-email?token=...` |
 
 ### Auth Endpoints ([auth.route.ts](../src/app/modules/Auth/auth.route.ts))
