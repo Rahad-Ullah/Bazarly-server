@@ -7,6 +7,7 @@ import { UserRole, UserStatus } from "@prisma/client";
 import { TAuthUser } from "../../interface/common";
 import { IUploadedFile } from "../../interface/file";
 import { fileUploader } from "../../utils/fileUploader";
+import { sendVerificationEmail } from "../../utils/sendVerificationEmail";
 
 // ********---create admin ---*******
 const createAdminIntoDB = async (payload: {
@@ -31,10 +32,11 @@ const createAdminIntoDB = async (payload: {
   // hash the password
   const hashedPassword: string = await bcrypt.hash(payload.password, 12);
 
-  // prepare data for user table
+  // prepare data for user table (admins created by admins/seed are pre-verified)
   const userData = {
     email: payload.data.email,
     password: hashedPassword,
+    isEmailVerified: true,
     role:
       payload.role === UserRole.SUPER_ADMIN
         ? UserRole.SUPER_ADMIN
@@ -78,23 +80,31 @@ const createVendorIntoDB = async (req: Request) => {
     email: req.body.data.email,
     password: hashedPassword,
     role: UserRole.VENDOR,
+    isEmailVerified: false,
   };
 
-  const result = await prisma.$transaction(async (transactionClient) => {
-    // create into user table
-    await transactionClient.user.create({
-      data: userData,
-    });
+  const { createdUser, createdVendorData } = await prisma.$transaction(
+    async (transactionClient) => {
+      // create into user table
+      const createdUser = await transactionClient.user.create({
+        data: userData,
+      });
 
-    // create into vendor table
-    const createdVendorData = await transactionClient.vendor.create({
-      data: req.body.data,
-    });
+      // create into vendor table
+      const createdVendorData = await transactionClient.vendor.create({
+        data: req.body.data,
+      });
 
-    return createdVendorData;
+      return { createdUser, createdVendorData };
+    }
+  );
+
+  await sendVerificationEmail({
+    id: createdUser.id,
+    email: createdUser.email,
   });
 
-  return result;
+  return createdVendorData;
 };
 
 // ********---create customer ---*******
@@ -117,23 +127,31 @@ const createCustomerIntoDB = async (req: Request) => {
     email: req.body.data.email,
     password: hashedPassword,
     role: UserRole.CUSTOMER,
+    isEmailVerified: false,
   };
 
-  const result = await prisma.$transaction(async (transactionClient) => {
-    // create into user table
-    await transactionClient.user.create({
-      data: userData,
-    });
+  const { createdUser, createdCustomerData } = await prisma.$transaction(
+    async (transactionClient) => {
+      // create into user table
+      const createdUser = await transactionClient.user.create({
+        data: userData,
+      });
 
-    // create into customer table
-    const createdCustomerData = await transactionClient.customer.create({
-      data: req.body.data,
-    });
+      // create into customer table
+      const createdCustomerData = await transactionClient.customer.create({
+        data: req.body.data,
+      });
 
-    return createdCustomerData;
+      return { createdUser, createdCustomerData };
+    }
+  );
+
+  await sendVerificationEmail({
+    id: createdUser.id,
+    email: createdUser.email,
   });
 
-  return result;
+  return createdCustomerData;
 };
 
 // ********--- change user status ---*******

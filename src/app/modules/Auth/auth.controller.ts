@@ -78,10 +78,36 @@ const resetPassword = catchAsync(
     }
   );
   
+// verify email
+const verifyEmail = catchAsync(async (req, res) => {
+  const result = await AuthServices.verifyEmail(req.query.token as string);
+
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: result.message,
+    data: null,
+  });
+});
+
+// resend verification email
+const resendVerification = catchAsync(async (req, res) => {
+  await AuthServices.resendVerificationEmail(req.body);
+
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Verification email sent successfully",
+    data: null,
+  });
+});
+
 export const AuthControllers = {
   login,
   refreshToken,
   changePassword,
   forgotPassword,
   resetPassword,
+  verifyEmail,
+  resendVerification,
 };

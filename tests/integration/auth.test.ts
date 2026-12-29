@@ -30,6 +30,7 @@ vi.mock("../../src/app/utils/emailSender", () => ({
   default: vi.fn().mockResolvedValue(undefined),
 }));
 
+import emailSender from "../../src/app/utils/emailSender";
 import app from "../../src/app";
 
 const USER_ID = "11111111-1111-1111-1111-111111111111";
@@ -47,6 +48,7 @@ describe("Auth, Middleware & Routing", () => {
       password: hashedPassword,
       role: "CUSTOMER",
       status: "ACTIVE",
+      isEmailVerified: true,
       needPasswordChange: false,
     });
 
@@ -80,6 +82,7 @@ describe("Auth, Middleware & Routing", () => {
       email: "user@example.com",
       role: "CUSTOMER",
       status: "ACTIVE",
+      isEmailVerified: true,
       needPasswordChange: false,
     });
 
@@ -169,6 +172,7 @@ describe("Auth, Middleware & Routing", () => {
       email: "user@example.com",
       role: "CUSTOMER",
       status: "ACTIVE",
+      isEmailVerified: true,
       needPasswordChange: false,
     });
     mockPrisma.customer.findUnique.mockResolvedValue({
@@ -235,5 +239,129 @@ describe("Auth, Middleware & Routing", () => {
 
     expect(missingRes.status).toBe(400);
     expect(badJsonRes.status).toBe(400);
+  });
+
+  it("blocks login with 403 when email is not verified", async () => {
+    const hashedPassword = await bcrypt.hash("secret123", 4);
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: USER_ID,
+      email: "unverified@example.com",
+      password: hashedPassword,
+      role: "CUSTOMER",
+      status: "ACTIVE",
+      isEmailVerified: false,
+    });
+
+    const res = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: "unverified@example.com", password: "secret123" });
+
+    expect(res.status).toBe(403);
+    expect(res.body.message).toContain("verify your email");
+  });
+
+  it("verifies email with valid verification token and is idempotent", async () => {
+    const verifyToken = jwt.sign(
+      {
+        id: USER_ID,
+        email: "user@example.com",
+        purpose: "EMAIL_VERIFICATION",
+      },
+      process.env.VERIFY_EMAIL_SECRET as string,
+      { expiresIn: "24h" }
+    );
+    mockPrisma.user.findUnique.mockResolvedValueOnce({
+      id: USER_ID,
+      email: "user@example.com",
+      status: "ACTIVE",
+      isEmailVerified: false,
+    });
+    mockPrisma.user.update.mockResolvedValue({ id: USER_ID });
+
+    const first = await request(app).get(
+      `/api/v1/auth/verify-email?token=${verifyToken}`
+    );
+    expect(first.status).toBe(200);
+    expect(mockPrisma.user.update).toHaveBeenCalledWith({
+      where: { id: USER_ID },
+      data: { isEmailVerified: true },
+    });
+
+    mockPrisma.user.findUnique.mockResolvedValueOnce({
+      id: USER_ID,
+      email: "user@example.com",
+      status: "ACTIVE",
+      isEmailVerified: true,
+    });
+    const second = await request(app).get(
+      `/api/v1/auth/verify-email?token=${verifyToken}`
+    );
+    expect(second.status).toBe(200);
+    expect(second.body.message).toBe("Email already verified");
+  });
+
+  it("rejects verify-email with missing, invalid, wrong-purpose, or mismatched token", async () => {
+    const missing = await request(app).get("/api/v1/auth/verify-email");
+    expect(missing.status).toBe(400);
+
+    const bad = await request(app).get(
+      "/api/v1/auth/verify-email?token=bad.jwt.token"
+    );
+    expect(bad.status).toBe(403);
+
+    const wrongPurpose = jwt.sign(
+      { id: USER_ID, email: "user@example.com", purpose: "OTHER" },
+      process.env.VERIFY_EMAIL_SECRET as string,
+      { expiresIn: "1h" }
+    );
+    const wrongPurposeRes = await request(app).get(
+      `/api/v1/auth/verify-email?token=${wrongPurpose}`
+    );
+    expect(wrongPurposeRes.status).toBe(400);
+
+    const mismatched = jwt.sign(
+      {
+        id: USER_ID,
+        email: "attacker@example.com",
+        purpose: "EMAIL_VERIFICATION",
+      },
+      process.env.VERIFY_EMAIL_SECRET as string,
+      { expiresIn: "1h" }
+    );
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: USER_ID,
+      email: "victim@example.com",
+      status: "ACTIVE",
+      isEmailVerified: false,
+    });
+    const mismatchRes = await request(app).get(
+      `/api/v1/auth/verify-email?token=${mismatched}`
+    );
+    expect(mismatchRes.status).toBe(403);
+  });
+
+  it("resends verification email for unverified user and rejects already verified", async () => {
+    mockPrisma.user.findUnique.mockResolvedValueOnce({
+      id: USER_ID,
+      email: "user@example.com",
+      status: "ACTIVE",
+      isEmailVerified: false,
+    });
+    const okRes = await request(app)
+      .post("/api/v1/auth/resend-verification")
+      .send({ email: "user@example.com" });
+    expect(okRes.status).toBe(200);
+    expect(emailSender).toHaveBeenCalledTimes(1);
+
+    mockPrisma.user.findUnique.mockResolvedValueOnce({
+      id: USER_ID,
+      email: "user@example.com",
+      status: "ACTIVE",
+      isEmailVerified: true,
+    });
+    const dupRes = await request(app)
+      .post("/api/v1/auth/resend-verification")
+      .send({ email: "user@example.com" });
+    expect(dupRes.status).toBe(400);
   });
 });

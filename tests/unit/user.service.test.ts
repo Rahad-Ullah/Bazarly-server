@@ -1,33 +1,38 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request } from "express";
 
-const { mockTx, mockPrisma, mockUploadToCloudinary } = vi.hoisted(() => {
-  const tx = {
-    user: { create: vi.fn() },
-    admin: { create: vi.fn() },
-    vendor: { create: vi.fn() },
-    customer: { create: vi.fn() },
-  };
-  return {
-    mockTx: tx,
-    mockUploadToCloudinary: vi.fn(),
-    mockPrisma: {
-      user: {
-        findUnique: vi.fn(),
-        findUniqueOrThrow: vi.fn(),
-        update: vi.fn(),
+const { mockTx, mockPrisma, mockUploadToCloudinary, mockSendVerificationEmail } =
+  vi.hoisted(() => {
+    const tx = {
+      user: { create: vi.fn() },
+      admin: { create: vi.fn() },
+      vendor: { create: vi.fn() },
+      customer: { create: vi.fn() },
+    };
+    return {
+      mockTx: tx,
+      mockUploadToCloudinary: vi.fn(),
+      mockSendVerificationEmail: vi.fn().mockResolvedValue(undefined),
+      mockPrisma: {
+        user: {
+          findUnique: vi.fn(),
+          findUniqueOrThrow: vi.fn(),
+          update: vi.fn(),
+        },
+        admin: { findUnique: vi.fn(), update: vi.fn() },
+        vendor: { findUnique: vi.fn(), update: vi.fn() },
+        customer: { findUnique: vi.fn(), update: vi.fn() },
+        $transaction: vi.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
       },
-      admin: { findUnique: vi.fn(), update: vi.fn() },
-      vendor: { findUnique: vi.fn(), update: vi.fn() },
-      customer: { findUnique: vi.fn(), update: vi.fn() },
-      $transaction: vi.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
-    },
-  };
-});
+    };
+  });
 
 vi.mock("../../src/app/shared/prisma", () => ({ default: mockPrisma }));
 vi.mock("../../src/app/utils/fileUploader", () => ({
   fileUploader: { uploadToCloudinary: mockUploadToCloudinary },
+}));
+vi.mock("../../src/app/utils/sendVerificationEmail", () => ({
+  sendVerificationEmail: mockSendVerificationEmail,
 }));
 
 import { UserServices } from "../../src/app/modules/User/user.service";
@@ -71,11 +76,16 @@ describe("UserServices", () => {
     expect(res).toEqual({ id: "a1", email: "a@example.com" });
     const createdUser = mockTx.user.create.mock.calls[0][0].data;
     expect(createdUser.role).toBe("SUPER_ADMIN");
+    expect(createdUser.isEmailVerified).toBe(true);
     expect(createdUser.password).not.toBe("password123");
+    expect(mockSendVerificationEmail).not.toHaveBeenCalled();
   });
 
-  it("creates vendor and customer via transaction", async () => {
+  it("creates vendor and customer via transaction and sends verification emails", async () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);
+    mockTx.user.create
+      .mockResolvedValueOnce({ id: "u-v1", email: "v@example.com" })
+      .mockResolvedValueOnce({ id: "u-c1", email: "c@example.com" });
     mockTx.vendor.create.mockResolvedValue({ id: "v1" });
     mockTx.customer.create.mockResolvedValue({ id: "c1" });
 
@@ -104,15 +114,30 @@ describe("UserServices", () => {
     expect(mockTx.user.create).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
-        data: expect.objectContaining({ role: "VENDOR" }),
+        data: expect.objectContaining({
+          role: "VENDOR",
+          isEmailVerified: false,
+        }),
       })
     );
     expect(mockTx.user.create).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        data: expect.objectContaining({ role: "CUSTOMER" }),
+        data: expect.objectContaining({
+          role: "CUSTOMER",
+          isEmailVerified: false,
+        }),
       })
     );
+    expect(mockSendVerificationEmail).toHaveBeenCalledTimes(2);
+    expect(mockSendVerificationEmail).toHaveBeenNthCalledWith(1, {
+      id: "u-v1",
+      email: "v@example.com",
+    });
+    expect(mockSendVerificationEmail).toHaveBeenNthCalledWith(2, {
+      id: "u-c1",
+      email: "c@example.com",
+    });
   });
 
   it("rejects changeUserStatus for missing user", async () => {

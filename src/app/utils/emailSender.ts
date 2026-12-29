@@ -1,7 +1,11 @@
 import nodemailer from "nodemailer";
 import config from "../../config";
 
-const emailSender = async (email: string, html: string) => {
+const emailSender = async (
+  email: string,
+  html: string,
+  subject = "Reset Password Link"
+) => {
   const transporter = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 465,
@@ -16,7 +20,7 @@ const emailSender = async (email: string, html: string) => {
   const info = await transporter.sendMail({
     from: `"Bazarly" <${config.emailSender.email}>`, // sender address
     to: email, // list of receivers
-    subject: "Reset Password Link", // Subject line
+    subject, // Subject line
     text: "", // plain text body
     html: html, // html body
   });

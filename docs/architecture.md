@@ -32,5 +32,5 @@ The Prisma schema ([schema.prisma](../prisma/schema.prisma)) defines **17 models
 All schema models (aside from join tables) now have corresponding route modules.
 
 ## Repository & Hygiene Status
-- **Tests & Docs:** Root [README.md](../README.md) documents setup, scripts, and environment variables. Vitest + Supertest suite is split into `tests/unit/` (15 files, 85 unit tests covering all services + utils) and `tests/integration/` (5 files, 36 mocked HTTP/route integration tests covering auth, orders, payments, flash sales, and product/shop multipart validation) — **121 tests passing across 20 files**. Database integration tests against a real PostgreSQL instance are not added yet.
+- **Tests & Docs:** Root [README.md](../README.md) documents setup, scripts, and environment variables. Vitest + Supertest suite is split into `tests/unit/` (15 files, 85 unit tests covering all services + utils) and `tests/integration/` (5 files, 40 mocked HTTP/route integration tests covering auth, orders, payments, flash sales, and product/shop multipart validation) — **125 tests passing across 20 files**. Database integration tests against a real PostgreSQL instance are not added yet.
 - **Git state:** `yarn.lock` is deleted in the working tree (and now ignored in `.gitignore`).

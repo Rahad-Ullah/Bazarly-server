@@ -35,9 +35,16 @@ const resetPassword = z.object({
   }),
 });
 
+const resendVerification = z.object({
+  body: z.object({
+    email: z.string().email({ message: "Email must be a valid email address" }),
+  }),
+});
+
 export const AuthValidations = {
   login,
   changePassword,
   forgotPassword,
   resetPassword,
+  resendVerification,
 };

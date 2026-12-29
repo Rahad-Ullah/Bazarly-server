@@ -23,6 +23,8 @@ export default {
     refresh_expires_in: process.env.REFRESH_EXPIRES_IN,
     reset_pass_secret: process.env.RESET_PASS_SECRET,
     reset_pass_expires_in: process.env.RESET_PASS_EXPIRES_IN,
+    verify_email_secret: process.env.VERIFY_EMAIL_SECRET,
+    verify_email_expires_in: process.env.VERIFY_EMAIL_EXPIRES_IN || "24h",
   },
   emailSender: {
     email: process.env.EMAIL,

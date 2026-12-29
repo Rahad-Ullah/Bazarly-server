@@ -21,6 +21,14 @@ router.post(
   UserControllers.createCustomer
 );
 
+router.get("/verify-email", AuthControllers.verifyEmail);
+
+router.post(
+  "/resend-verification",
+  validateRequest(AuthValidations.resendVerification),
+  AuthControllers.resendVerification
+);
+
 router.post("/refresh-token", AuthControllers.refreshToken);
 
 router.post(

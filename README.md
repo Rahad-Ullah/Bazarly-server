@@ -60,6 +60,8 @@ REFRESH_SECRET=your_refresh_secret
 REFRESH_EXPIRES_IN=30d
 RESET_PASS_SECRET=your_reset_pass_secret
 RESET_PASS_EXPIRES_IN=5m
+VERIFY_EMAIL_SECRET=your_verify_email_secret
+VERIFY_EMAIL_EXPIRES_IN=24h
 
 # Email (Gmail SMTP)
 EMAIL=your_email@gmail.com

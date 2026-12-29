@@ -9,6 +9,12 @@ Tracks backend changes from this review/fix pass that affect the frontend client
 ## Changes Already Made (Check Frontend Now)
 
 ### 1. Auth & Token Refresh
+- **Email verification on signup (NEW)** ([auth.route.ts](../src/app/modules/Auth/auth.route.ts), [user.service.ts](../src/app/modules/User/user.service.ts)):
+  - New customers (`POST /api/v1/auth/sign-up`, `/users/create-customer`) and vendors (`/users/create-vendor`) now start with `isEmailVerified: false` and receive a verification email linking to `${CLIENT_URL}/verify-email?token=<jwt>`.
+  - `POST /api/v1/auth/login` now returns **`403`** (`"Please verify your email address before logging in"`) until verified.
+  - Added `GET /api/v1/auth/verify-email?token=<jwt>` (idempotent) and `POST /api/v1/auth/resend-verification` (`{ email }`).
+  - **Frontend action:** Add a `/verify-email` page that calls `GET /api/v1/auth/verify-email?token=...`, show a "check your email" message after signup, and add a "Resend verification email" action for `403` unverified login responses.
+  - **Env / DB note:** Add `VERIFY_EMAIL_SECRET` (and optional `VERIFY_EMAIL_EXPIRES_IN=24h`) to `.env` / Vercel, run the Prisma migration, and backfill existing users if they should stay verified (`UPDATE users SET "isEmailVerified" = true;`).
 - **`POST /api/v1/auth/refresh-token`** ([auth.service.ts](../src/app/modules/Auth/auth.service.ts))
   - Refreshed `accessToken` is now signed with `jwt_secret` and `expires_in` (previously it mistakenly used `refresh_secret` and `refresh_expires_in`).
   - **Frontend action:** No request/response shape change. Confirm your auth interceptor properly handles `accessToken` expiring after `EXPIRES_IN` and refreshes seamlessly.

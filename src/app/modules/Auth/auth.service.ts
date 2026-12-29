@@ -7,6 +7,10 @@ import { jwtHelpers } from "../../utils/jwtHelpers";
 import config from "../../../config";
 import { JwtPayload, Secret } from "jsonwebtoken";
 import emailSender from "../../utils/emailSender";
+import {
+  EMAIL_VERIFICATION_PURPOSE,
+  sendVerificationEmail,
+} from "../../utils/sendVerificationEmail";
 
 interface ILogin {
   email: string;
@@ -37,6 +41,13 @@ const loginIntoDB = async (payload: ILogin) => {
 
   if (!isCorrectPassword) {
     throw new ApiError(StatusCodes.BAD_REQUEST, "Password incorrect");
+  }
+
+  if (!userData.isEmailVerified) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "Please verify your email address before logging in"
+    );
   }
 
   // generate access token
@@ -130,6 +141,13 @@ const changePassword = async (user: JwtPayload, payload: IChangePassword) => {
   );
   if (!isCorrectPassword) {
     throw new ApiError(StatusCodes.BAD_REQUEST, "Password incorrect");
+  }
+
+  if (!userData.isEmailVerified) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "Please verify your email address before logging in"
+    );
   }
 
   // hash the new password
@@ -233,10 +251,87 @@ const resetPassword = async (
   return result;
 };
 
+// verify email from signup link
+const verifyEmail = async (token: string) => {
+  if (!token) {
+    throw new ApiError(
+      StatusCodes.BAD_REQUEST,
+      "Verification token is required"
+    );
+  }
+
+  let decoded: JwtPayload;
+  try {
+    decoded = jwtHelpers.verifyToken(
+      token,
+      config.jwt.verify_email_secret as Secret
+    );
+  } catch {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "Invalid or expired verification link"
+    );
+  }
+
+  if (
+    decoded.purpose !== EMAIL_VERIFICATION_PURPOSE ||
+    !decoded.id ||
+    !decoded.email
+  ) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, "Invalid verification token");
+  }
+
+  const userData = await prisma.user.findUnique({
+    where: {
+      id: decoded.id,
+      status: UserStatus.ACTIVE,
+    },
+  });
+  if (!userData) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "User not found");
+  }
+  if (userData.email !== decoded.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "Invalid or expired verification link"
+    );
+  }
+  if (userData.isEmailVerified) {
+    return { message: "Email already verified" };
+  }
+
+  await prisma.user.update({
+    where: { id: userData.id },
+    data: { isEmailVerified: true },
+  });
+
+  return { message: "Email verified successfully" };
+};
+
+// resend verification email
+const resendVerificationEmail = async (payload: { email: string }) => {
+  const userData = await prisma.user.findUnique({
+    where: {
+      email: payload.email,
+      status: UserStatus.ACTIVE,
+    },
+  });
+  if (!userData) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "User not found");
+  }
+  if (userData.isEmailVerified) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, "Email is already verified");
+  }
+
+  await sendVerificationEmail({ id: userData.id, email: userData.email });
+};
+
 export const AuthServices = {
   loginIntoDB,
   refreshToken,
   changePassword,
   forgotPassword,
   resetPassword,
+  verifyEmail,
+  resendVerificationEmail,
 };
