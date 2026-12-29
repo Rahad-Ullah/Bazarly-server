@@ -105,12 +105,58 @@ describe("ShopServices", () => {
     );
   });
 
-  it("rejects deleteShopFromDB when vendor is unauthorized", async () => {
-    mockPrisma.vendor.findUnique.mockResolvedValue(null);
-
+  it("rejects deleteShopFromDB when vendor is unauthorized or does not own shop", async () => {
+    mockPrisma.vendor.findUnique.mockResolvedValueOnce(null);
     await expect(
       ShopServices.deleteShopFromDB(vendorUser, "s1")
     ).rejects.toMatchObject({ statusCode: 401 });
+
+    mockPrisma.vendor.findUnique.mockResolvedValueOnce({ id: "v1" });
+    mockPrisma.shop.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      ShopServices.deleteShopFromDB(vendorUser, "missing")
+    ).rejects.toMatchObject({ statusCode: 404 });
+
+    mockPrisma.vendor.findUnique.mockResolvedValueOnce({ id: "v1" });
+    mockPrisma.shop.findUnique.mockResolvedValueOnce({
+      id: "s-other",
+      vendorId: "v-other",
+    });
+    await expect(
+      ShopServices.deleteShopFromDB(vendorUser, "s-other")
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(mockPrisma.shop.delete).not.toHaveBeenCalled();
+  });
+
+  it("enforces ownership and strips immutable fields on updateShopIntoDB", async () => {
+    mockPrisma.shop.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      ShopServices.updateShopIntoDB(vendorUser, "missing", { body: {} } as Request)
+    ).rejects.toMatchObject({ statusCode: 404 });
+
+    mockPrisma.shop.findUnique.mockResolvedValueOnce({
+      id: "s1",
+      vendor: { email: "other@example.com" },
+    });
+    await expect(
+      ShopServices.updateShopIntoDB(vendorUser, "s1", {
+        body: { name: "Hijack" },
+      } as Request)
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    mockPrisma.shop.findUnique.mockResolvedValueOnce({
+      id: "s1",
+      vendor: { email: "v@example.com" },
+    });
+    mockPrisma.shop.update.mockResolvedValueOnce({ id: "s1", name: "Renamed" });
+    await ShopServices.updateShopIntoDB(vendorUser, "s1", {
+      body: { id: "bad", vendorId: "bad", status: "ACTIVE", name: "Renamed" },
+    } as Request);
+
+    expect(mockPrisma.shop.update).toHaveBeenCalledWith({
+      where: { id: "s1" },
+      data: { name: "Renamed" },
+    });
   });
 
   it("updates shop status when shop exists", async () => {

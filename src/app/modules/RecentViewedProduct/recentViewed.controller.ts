@@ -42,6 +42,7 @@ const getRecentViewedProduct = catchAsync(
 const removeRecentViewedProduct = catchAsync(
     async (req: Request & { user?: TAuthUser }, res) => {
       const result = await RecentViewedServices.removeRecentViewedProductFromDB(
+        req.user as TAuthUser,
         req.params.id
       );
   

@@ -68,6 +68,10 @@ Tracks backend changes from this review/fix pass that affect the frontend client
   - **Frontend action:** Display `message` (and `error[].message` for validation errors) instead of relying on raw `error.stack` or internal Prisma/Node properties.
 - **Unknown API routes** ([app.ts](../src/app.ts)): now return **`404`** instead of `400`.
 - **Multipart uploads** ([parseFormData.ts](../src/app/middlewares/parseFormData.ts)): missing or invalid JSON in the `data` form-data field now returns **`400`** cleanly across `/categories`, `/products`, `/shops`, and `/users/update-profile`. `/categories/create` and `PATCH /categories/:id` now also validate against `CategoryValidations`.
+- **Additional ownership checks (`Shop`, `Review`, `RecentViewedProduct`)**:
+  - `PATCH /api/v1/shops/:id` & `DELETE /api/v1/shops/:id`: return **`404`** when missing and **`403`** if not owned by the authenticated vendor; immutable fields (`id`, `vendorId`, `status`, `isDeleted`, timestamps) are ignored on update.
+  - `PATCH /api/v1/reviews/:id` & `DELETE /api/v1/reviews/:id`: return **`404`** when missing and **`403`** if not owned by the authenticated customer; immutable fields (`id`, `customerId`, `productId`, `isDeleted`, timestamps) are ignored on update.
+  - `DELETE /api/v1/recent-viewed-products/:id`: returns **`404`** when missing and **`403`** if not owned by the authenticated user.
 
 ---
 

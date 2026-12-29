@@ -48,15 +48,44 @@ describe("ReviewServices", () => {
     });
   });
 
-  it("rejects update and delete for missing review", async () => {
-    mockPrisma.review.findUnique.mockResolvedValue(null);
+  it("enforces existence and ownership on update and delete", async () => {
+    mockPrisma.review.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      ReviewServices.updateReviewIntoDB(customerUser, "missing", { rating: 4 })
+    ).rejects.toMatchObject({ statusCode: 404 });
 
+    mockPrisma.review.findUnique.mockResolvedValueOnce({
+      id: "r1",
+      customer: { email: "other@example.com" },
+    });
     await expect(
-      ReviewServices.updateReviewIntoDB("missing", { rating: 4 })
-    ).rejects.toMatchObject({ statusCode: 400 });
+      ReviewServices.updateReviewIntoDB(customerUser, "r1", { rating: 1 })
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    mockPrisma.review.findUnique.mockResolvedValueOnce({
+      id: "r1",
+      customer: { email: "other@example.com" },
+    });
     await expect(
-      ReviewServices.deleteReviewIntoDB("missing")
-    ).rejects.toMatchObject({ statusCode: 400 });
+      ReviewServices.deleteReviewIntoDB(customerUser, "r1")
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(mockPrisma.review.update).not.toHaveBeenCalled();
+
+    mockPrisma.review.findUnique.mockResolvedValueOnce({
+      id: "r1",
+      customer: { email: "buyer@example.com" },
+    });
+    mockPrisma.review.update.mockResolvedValueOnce({ id: "r1", rating: 5 });
+    await ReviewServices.updateReviewIntoDB(customerUser, "r1", {
+      id: "bad",
+      customerId: "bad",
+      productId: "bad",
+      rating: 5,
+    });
+    expect(mockPrisma.review.update).toHaveBeenCalledWith({
+      where: { id: "r1" },
+      data: { rating: 5 },
+    });
   });
 
   it("returns product reviews and average rating (default 0)", async () => {

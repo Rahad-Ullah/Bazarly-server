@@ -69,16 +69,22 @@ const getVendorShops = catchAsync(async (req, res) => {
   });
 
 // update shop
-const updateShop = catchAsync(async (req, res) => {
-    const result = await ShopServices.updateShopIntoDB(req.params.id, req)
+const updateShop = catchAsync(
+  async (req: Request & { user?: TAuthUser }, res) => {
+    const result = await ShopServices.updateShopIntoDB(
+      req.user as TAuthUser,
+      req.params.id,
+      req
+    );
 
     sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Shop updated successfully",
-        data: result,
+      statusCode: StatusCodes.OK,
+      success: true,
+      message: "Shop updated successfully",
+      data: result,
     });
-  });
+  }
+);
 
 // change shop status
 const changeShopStatus = catchAsync(async (req, res) => {

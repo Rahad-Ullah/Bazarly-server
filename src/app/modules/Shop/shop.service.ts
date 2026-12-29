@@ -170,16 +170,25 @@ const getVendorShopsFromDB = async (vendorId: string) => {
 };
 
 // *********--- update shop ---*********
-const updateShopIntoDB = async (id: string, req: Request) => {
-  // check if the shop exists
+const updateShopIntoDB = async (user: TAuthUser, id: string, req: Request) => {
+  // check if the shop exists and belongs to the authenticated vendor
   const shopData = await prisma.shop.findUnique({
     where: {
       id,
       isDeleted: false,
     },
+    include: {
+      vendor: true,
+    },
   });
   if (!shopData) {
-    throw new ApiError(StatusCodes.BAD_REQUEST, "The shop does not exists");
+    throw new ApiError(StatusCodes.NOT_FOUND, "The shop does not exist");
+  }
+  if (shopData.vendor.email !== user?.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to update this shop"
+    );
   }
 
   // upload logo photo to cloudinary
@@ -189,11 +198,21 @@ const updateShopIntoDB = async (id: string, req: Request) => {
     req.body.logoUrl = uploadedFile?.secure_url;
   }
 
+  const {
+    id: _id,
+    vendorId,
+    status,
+    isDeleted,
+    createdAt,
+    updatedAt,
+    ...updateData
+  } = req.body;
+
   const result = await prisma.shop.update({
     where: {
       id: shopData.id,
     },
-    data: req.body,
+    data: updateData,
   });
 
   return result;
@@ -224,35 +243,44 @@ const changeStatusIntoDB = async (id: string, payload: Partial<Shop>) => {
 
 // *********--- delete shop ---*********
 const deleteShopFromDB = async (user: TAuthUser, id: string) => {
-    // check if the user is valid
-    const userData = await prisma.vendor.findUnique({
-        where: {
-            email: user?.email,
-            user: {
-                status: UserStatus.ACTIVE
-            }
-        }
-    })
-    if(!userData){
-        throw new ApiError(StatusCodes.UNAUTHORIZED, "User is not authourized");
-    }
+  // check if the user is valid
+  const userData = await prisma.vendor.findUnique({
+    where: {
+      email: user?.email,
+      user: {
+        status: UserStatus.ACTIVE,
+      },
+    },
+  });
+  if (!userData) {
+    throw new ApiError(StatusCodes.UNAUTHORIZED, "User is not authorized");
+  }
 
-    // check if the shop is valid
-    await prisma.shop.findUniqueOrThrow({
-        where: {
-            id,
-            isDeleted: false
-        }
-    })
+  // check if the shop exists and belongs to the authenticated vendor
+  const shopData = await prisma.shop.findUnique({
+    where: {
+      id,
+      isDeleted: false,
+    },
+  });
+  if (!shopData) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "The shop does not exist");
+  }
+  if (shopData.vendorId !== userData.id) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to delete this shop"
+    );
+  }
 
-    const result = await prisma.shop.delete({
-        where: {
-            id
-        }
-    })
+  const result = await prisma.shop.delete({
+    where: {
+      id,
+    },
+  });
 
-    return result
-}
+  return result;
+};
 
 
 export const ShopServices = {

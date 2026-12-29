@@ -73,17 +73,33 @@ describe("RecentViewedServices", () => {
     ).rejects.toMatchObject({ statusCode: 401 });
   });
 
-  it("removes existing item and rejects missing item", async () => {
+  it("enforces existence and ownership when removing item", async () => {
     mockPrisma.recentViewedProduct.findUnique.mockResolvedValueOnce(null);
     await expect(
-      RecentViewedServices.removeRecentViewedProductFromDB("missing")
-    ).rejects.toMatchObject({ statusCode: 400 });
+      RecentViewedServices.removeRecentViewedProductFromDB(
+        customerUser,
+        "missing"
+      )
+    ).rejects.toMatchObject({ statusCode: 404 });
 
     mockPrisma.recentViewedProduct.findUnique.mockResolvedValueOnce({
       id: "rv1",
+      user: { email: "other@example.com" },
+    });
+    await expect(
+      RecentViewedServices.removeRecentViewedProductFromDB(customerUser, "rv1")
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(mockPrisma.recentViewedProduct.delete).not.toHaveBeenCalled();
+
+    mockPrisma.recentViewedProduct.findUnique.mockResolvedValueOnce({
+      id: "rv1",
+      user: { email: "buyer@example.com" },
     });
     mockPrisma.recentViewedProduct.delete.mockResolvedValue({ id: "rv1" });
-    const res = await RecentViewedServices.removeRecentViewedProductFromDB("rv1");
+    const res = await RecentViewedServices.removeRecentViewedProductFromDB(
+      customerUser,
+      "rv1"
+    );
     expect(res).toEqual({ id: "rv1" });
   });
 });

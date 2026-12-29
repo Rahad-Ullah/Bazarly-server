@@ -28,38 +28,71 @@ const createReviewIntoDB = async (user: TAuthUser, payload: Review) => {
 };
 
 // *******--- update review ---*******
-const updateReviewIntoDB = async (id: string, payload: Partial<Review>) => {
-  // check if the review ID is valid
+const updateReviewIntoDB = async (
+  user: TAuthUser,
+  id: string,
+  payload: Partial<Review>
+) => {
+  // check if the review exists and belongs to the authenticated customer
   const reviewData = await prisma.review.findUnique({
     where: {
       id,
+      isDeleted: false,
+    },
+    include: {
+      customer: true,
     },
   });
   if (!reviewData) {
-    throw new ApiError(StatusCodes.BAD_REQUEST, "Review does not exist");
+    throw new ApiError(StatusCodes.NOT_FOUND, "Review does not exist");
   }
+  if (reviewData.customer.email !== user?.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to update this review"
+    );
+  }
+
+  const {
+    id: _id,
+    customerId,
+    productId,
+    isDeleted,
+    createdAt,
+    updatedAt,
+    ...updateData
+  } = payload;
 
   const result = await prisma.review.update({
     where: {
       id,
     },
-    data: payload,
+    data: updateData,
   });
 
   return result;
 };
 
 // *******--- delete review ---*******
-const deleteReviewIntoDB = async (id: string) => {
-  // check if the review ID is valid
+const deleteReviewIntoDB = async (user: TAuthUser, id: string) => {
+  // check if the review exists and belongs to the authenticated customer
   const reviewData = await prisma.review.findUnique({
     where: {
       id,
       isDeleted: false,
     },
+    include: {
+      customer: true,
+    },
   });
   if (!reviewData) {
-    throw new ApiError(StatusCodes.BAD_REQUEST, "Review does not exist");
+    throw new ApiError(StatusCodes.NOT_FOUND, "Review does not exist");
+  }
+  if (reviewData.customer.email !== user?.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to delete this review"
+    );
   }
 
   const result = await prisma.review.update({

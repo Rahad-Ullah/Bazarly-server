@@ -32,5 +32,5 @@ The Prisma schema ([schema.prisma](../prisma/schema.prisma)) defines **18 models
 > **Note:** `FlashSale` and `AdminActivity` exist in the schema but do not have dedicated route modules yet.
 
 ## Repository & Hygiene Status
-- **Tests & Docs:** Root [README.md](../README.md) documents setup, scripts, and environment variables. Vitest + Supertest suite is split into `tests/unit/` (14 files, 77 unit tests covering all remaining services + utils) and `tests/integration/` (3 files, 24 mocked HTTP/route integration tests covering auth, orders, and payments) — **101 tests passing across 17 files**. Database integration tests against a real PostgreSQL instance are not added yet.
+- **Tests & Docs:** Root [README.md](../README.md) documents setup, scripts, and environment variables. Vitest + Supertest suite is split into `tests/unit/` (14 files, 78 unit tests covering all remaining services + utils) and `tests/integration/` (3 files, 24 mocked HTTP/route integration tests covering auth, orders, and payments) — **102 tests passing across 17 files**. Database integration tests against a real PostgreSQL instance are not added yet.
 - **Git state:** `yarn.lock` is deleted in the working tree (and now ignored in `.gitignore`).

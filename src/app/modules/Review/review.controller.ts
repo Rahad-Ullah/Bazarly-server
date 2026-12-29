@@ -29,6 +29,7 @@ const createReview = catchAsync(
 const updateReview = catchAsync(
   async (req: Request & { user?: TAuthUser }, res) => {
     const result = await ReviewServices.updateReviewIntoDB(
+      req.user as TAuthUser,
       req.params.id,
       req.body
     );
@@ -45,7 +46,10 @@ const updateReview = catchAsync(
 // delete review
 const deleteReview = catchAsync(
   async (req: Request & { user?: TAuthUser }, res) => {
-    const result = await ReviewServices.deleteReviewIntoDB(req.params.id);
+    const result = await ReviewServices.deleteReviewIntoDB(
+      req.user as TAuthUser,
+      req.params.id
+    );
 
     sendResponse(res, {
       statusCode: StatusCodes.OK,

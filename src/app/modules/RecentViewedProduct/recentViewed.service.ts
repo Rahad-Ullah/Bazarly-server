@@ -78,25 +78,34 @@ const getRecentViewedProductsFromDB = async (user: TAuthUser) => {
 };
 
 // *******--- remove from recent viewed products ---*******
-const removeRecentViewedProductFromDB = async (id: string) => {
-    // check if the item is added
-    const isAdded = await prisma.recentViewedProduct.findUnique({
-        where: {
-            id
-        },
-    });
-    if (!isAdded) {
-        throw new ApiError(StatusCodes.BAD_REQUEST, "Item not added");
-    }
+const removeRecentViewedProductFromDB = async (user: TAuthUser, id: string) => {
+  // check if the item exists and belongs to the authenticated user
+  const isAdded = await prisma.recentViewedProduct.findUnique({
+    where: {
+      id,
+    },
+    include: {
+      user: true,
+    },
+  });
+  if (!isAdded) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "Item not found");
+  }
+  if (isAdded.user.email !== user?.email) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      "You are not authorized to remove this item"
+    );
+  }
 
-    const result = await prisma.recentViewedProduct.delete({
-        where: {
-            id
-        }
-    })
+  const result = await prisma.recentViewedProduct.delete({
+    where: {
+      id,
+    },
+  });
 
-    return result
-}
+  return result;
+};
 
 export const RecentViewedServices = {
   createRecentViewedProductIntoDB,
