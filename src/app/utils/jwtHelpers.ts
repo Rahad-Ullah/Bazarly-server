@@ -1,9 +1,9 @@
-import jwt, { JwtPayload, Secret } from "jsonwebtoken";
+import jwt, { JwtPayload, Secret, SignOptions } from "jsonwebtoken";
 
-const generateToken = (payload: any, secret: string, expiresIn: string) => {
+const generateToken = (payload: any, secret: Secret, expiresIn: string) => {
   const token = jwt.sign(payload, secret, {
     algorithm: "HS256",
-    expiresIn,
+    expiresIn: expiresIn as SignOptions["expiresIn"],
   });
   return token;
 };

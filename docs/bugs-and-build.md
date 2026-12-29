@@ -2,10 +2,16 @@
 
 > **Reviewed:** 2026-12-28
 
-## TypeScript Build Failures (`npx tsc --noEmit`)
-`npx tsc --noEmit` currently fails with **40 errors**:
-- **Express type mismatch (39 errors):** [package.json](../package.json) mixes `express: ^4.21.2` with `@types/express: ^5.0.0`, causing `req.params.*` to be typed as `string | string[]` across controllers and [product.service.ts](../src/app/modules/Product/product.service.ts#L75).
-- **JWT typing (1 error):** [jwtHelpers.ts](../src/app/utils/jwtHelpers.ts#L4) passes `expiresIn: string`, which conflicts with newer `@types/jsonwebtoken` (`number | StringValue`).
+## TypeScript Build Failures (`npx tsc --noEmit`) — Resolved
+- **Express type mismatch (39 errors):** Fixed by pinning `@types/express` from `^5.0.0` to `^4.17.25` in [package.json](../package.json) to match `express: ^4.21.2`.
+- **JWT typing (1 error):** Fixed in [jwtHelpers.ts](../src/app/utils/jwtHelpers.ts#L1-L9) by typing `secret: Secret` and casting `expiresIn as SignOptions["expiresIn"]`.
+- Both `npx tsc --noEmit` and `npm run build` now pass with exit code `0`.
+
+## Remaining Dependency Vulnerabilities (`npm audit`)
+After running `npm audit fix`, vulnerabilities dropped from **23** to **4** (3 high, 1 critical):
+- `nodemailer` (`high`) — requires breaking upgrade to `11.4.1`.
+- `zod` (`high`) — requires breaking upgrade to `4.6.7`.
+- `tar` (`critical`) / `@mapbox/node-pre-gyp` (`high`) — transitive dependency of `bcrypt@5`.
 
 ## Logic & Runtime Bugs
 
