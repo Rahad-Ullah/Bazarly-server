@@ -28,7 +28,10 @@ npm run dev
 | `npm run dev` | Start dev server with `ts-node-dev` |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npx tsc --noEmit` | Type-check without emitting |
-| `npm test` | Not configured yet |
+| `npm test` | Run all tests (unit + mocked route integration) |
+| `npm run test:unit` | Run unit tests (`tests/unit/`) |
+| `npm run test:integration` | Run route integration tests (`tests/integration/`) |
+| `npm run test:watch` | Run tests in watch mode |
 
 ## Environment Variables
 

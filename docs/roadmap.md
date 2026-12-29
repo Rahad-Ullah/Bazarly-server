@@ -30,6 +30,8 @@ Prioritized action plan based on [security-audit.md](security-audit.md) and [bug
 - [x] Add shared safe JSON parsing middleware (`parseFormData.ts`) for multipart routes (`category`, `product`, `shop`, `user`) and wire `CategoryValidations` on category routes.
 - [x] Document required environment variables and setup steps in root `README.md`.
 - [x] Remove leftover `uploads/3515146.png`.
-- [ ] Add integration tests covering auth, orders, and payments.
+- [x] Add organized unit (`tests/unit/`) and mocked HTTP integration (`tests/integration/`) tests covering utils, auth, orders, payments, coupons, and products (50 tests passing).
+- [ ] Expand test coverage to the remaining 11 modules (`Admin`, `Category`, `Customer`, `FollowedShop`, `Newsletter`, `OrderItem`, `RecentViewedProduct`, `Review`, `Shop`, `User`, `Vendor`).
+- [ ] Optionally add real PostgreSQL integration tests (separate test `DATABASE_URL`) for Prisma transactions and constraints.
 - [ ] Implement or remove unused schema models (`FlashSale`, `AdminActivity`).
 - [ ] Align `ProductValidations.create` (remove required `shopId`) and add `ShopValidations.create`/`update` if you want Zod validation on product/shop multipart routes too.

@@ -1,0 +1,12 @@
+process.env.NODE_ENV = "test";
+process.env.JWT_SECRET = "test-jwt-secret";
+process.env.EXPIRES_IN = "15m";
+process.env.REFRESH_SECRET = "test-refresh-secret";
+process.env.REFRESH_EXPIRES_IN = "7d";
+process.env.RESET_PASS_SECRET = "test-reset-secret";
+process.env.RESET_PASS_EXPIRES_IN = "5m";
+process.env.CLIENT_URL = "http://localhost:5173";
+process.env.SERVER_URL = "http://localhost:5000/api/v1";
+process.env.AMAARPAY_BASE_URL = "https://sandbox.aamarpay.com";
+process.env.AMAARPAY_STORE_ID = "test-store";
+process.env.AMAARPAY_SIGN_KEY = "test-sign-key";
